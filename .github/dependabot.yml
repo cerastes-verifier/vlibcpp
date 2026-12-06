@@ -1,0 +1,26 @@
+# Part of vlibcpp, under the Apache License v2.0 with LLVM Exceptions or the Boost Software License 1.0.
+# SPDX-License-Identifier: BSL-1.0 OR Apache-2.0 WITH LLVM-exception
+#
+# Dependabot version updates for the SHA-pinned actions in .github/workflows (keep the release comment after each SHA
+# in step) and for the documentation's npm packages in doc/ (keep them equal to cerastes's doc/package.json pins).
+
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      all-actions:
+        # Groups all updates into a single PR
+        patterns:
+          - "*"
+  - package-ecosystem: "npm"
+    directory: "/doc"
+    schedule:
+      interval: "weekly"
+    groups:
+      all-dependencies:
+        # Groups all updates into a single PR
+        patterns:
+          - "*"

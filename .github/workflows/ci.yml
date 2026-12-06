@@ -1,0 +1,75 @@
+# Part of vlibcpp, under the Apache License v2.0 with LLVM Exceptions or the Boost Software License 1.0.
+# SPDX-License-Identifier: BSL-1.0 OR Apache-2.0 WITH LLVM-exception
+#
+# scripts/check.sh on Linux x86-64 and macOS arm64, with GCC and with Clang on each, and under AddressSanitizer with
+# UBSan: every test and example built and run as C++20, C++23 and C++26, every header compiled in each form, the
+# compile-fail tests, and the consumer projects (add_subdirectory, and find_package after an install).  The runners and
+# compilers are vlibc's and cerastes's (cerastes decisions 0016, 0031 and 0053): ubuntu-26.04 with Ubuntu's gcc-16 and
+# clang-21 over libc++ 21, and xcode-27 with the Command Line Tools' clang and Homebrew's gcc-16.
+#
+# <cerastes.h> comes from the cerastes commit in CERASTES_COMMIT, checked out next to vlibcpp as on a developer's
+# machine.  Move it deliberately, to a commit on cerastes's main.
+#
+# Actions are pinned to full commit SHAs (the comment gives the release); change them deliberately, never through a
+# moving tag.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Pull requests cancel their own superseded runs; every other run finishes.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('ci-pr-{0}', github.event.pull_request.number) || format('ci-{0}', github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CERASTES_COMMIT: 1061ee9f560e3997d1df0b8f10a982e46f3820cb
+
+jobs:
+  check:
+    name: check (${{ matrix.platform }}, ${{ matrix.compiler }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: Linux x86-64, runner: ubuntu-26.04, compiler: gcc, configs: gcc gcc-asan, apt: gcc-16 g++-16 }
+          - { platform: Linux x86-64, runner: ubuntu-26.04, compiler: clang, configs: clang clang-asan, apt: clang-21 libc++-21-dev libc++abi-21-dev libclang-rt-21-dev }
+          - { platform: macOS arm64, runner: xcode-27, compiler: gcc, configs: gcc gcc-asan, brew: gcc }
+          - { platform: macOS arm64, runner: xcode-27, compiler: clang, configs: clang clang-asan }
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: 1
+    steps:
+      - name: Checkout vlibcpp
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: vlibcpp
+          persist-credentials: false
+      - name: Checkout cerastes's include/
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: cerastes-verifier/cerastes
+          ref: ${{ env.CERASTES_COMMIT }}
+          path: cerastes
+          sparse-checkout: include
+          persist-credentials: false
+      - name: Install the compilers (Ubuntu's archive)
+        if: matrix.apt
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ${{ matrix.apt }}
+      - name: Install the compilers (Homebrew)
+        if: matrix.brew
+        run: command -v g++-16 >/dev/null || brew install ${{ matrix.brew }}
+      - name: Check
+        working-directory: vlibcpp
+        env:
+          DEVELOPER_DIR: ${{ runner.os == 'macOS' && '/Library/Developer/CommandLineTools' || '' }}
+        run: scripts/check.sh ${{ matrix.configs }}

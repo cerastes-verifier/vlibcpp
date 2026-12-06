@@ -1,0 +1,32 @@
+/*
+ * Part of vlibcpp, under the Apache License v2.0 with LLVM Exceptions or the Boost Software License 1.0.
+ * SPDX-License-Identifier: BSL-1.0 OR Apache-2.0 WITH LLVM-exception
+ *
+ * vlibcpp's additions to cerastes's docs theme (cerastes.css, an unchanged copy, is loaded first): the product name
+ * beside the lockup in the navbar, set off by a Sand rule.  Pale on Ink, as BRAND.md's contrast table allows.
+ */
+.navbar-brand .navbar-item.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.navbar-brand .navbar-item.brand .product {
+  padding-left: 0.75rem;
+  border-left: 2px solid var(--cerastes-sand);
+  color: var(--cerastes-pale);
+  font-family: var(--cerastes-font);
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.6;
+}
+
+.navbar-end .navbar-item {
+  color: var(--cerastes-pale);
+  font-family: var(--cerastes-font);
+}
+
+.navbar-end .navbar-item:hover {
+  color: var(--cerastes-sand-light);
+}

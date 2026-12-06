@@ -1,0 +1,144 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this is
+
+vlibcpp (`cerastes-verifier/vlibcpp`) is the verified C++ standard library that integrates with cerastes, a deductive
+verifier for C and C++, checked out at `../cerastes`. Its C counterparts are vlibc (`../vlibc`) and vlibm (`../vlibm`).
+
+- Each component goes in the header `<vlibcpp/<component>.hpp>` (`include/vlibcpp/<component>.hpp`), named after the
+  standard library header it corresponds to, with its names in the namespace `vstd` (owner, 2026-12-06).
+- `<vlibcpp.hpp>` is the convenience header: it includes every component header.
+- The repository mirrors the layout of the owner's Boost libraries (the models are `boostorg/int128`, `decimal` and
+  `charconv`), with CMake and CTest only: no B2, no `build.jam`, no Jamfiles (owner, 2026-12-06).
+
+Status: the framework only, with no component yet. It holds the configuration header, CMake (target, install, package),
+the tests, CI, and the documentation at https://cerastes.dev/vlibcpp/doc/. vlibcpp's design has no cerastes decision
+yet: what is trusted, what is verified, and how `vstd` relates to the platform's `std`. vlibc's design (cerastes
+decisions 0030 and 0048: the shim directory, `vlibc_` names, trust tags) is not vlibcpp's, so check with the owner
+before adopting any of it. cerastes cannot verify uses of C++ classes and templates yet (its installation page, "Known
+limitations"); check `../cerastes/plan.md` before assuming what cerastes reads.
+
+## Commands
+
+- `scripts/check.sh` configures, builds and tests with both of this platform's CI compilers, in `build/gcc` and
+  `build/clang`. `scripts/check.sh clang` (or `gcc`) runs one. `<cc>-asan` adds AddressSanitizer and UBSan
+  (RelWithDebInfo, in `build/<cc>-asan`); `scripts/check.sh all` runs all four. The CMake option is `VLIBCPP_SANITIZE`.
+  The compilers are fixed per platform in the script:
+  - Linux: `g++-16`, and `clang++-21` with `-stdlib=libc++` (cerastes's Linux front end reads libc++ 21). `clang-asan`
+    needs Ubuntu's `libclang-rt-21-dev`, which CI installs.
+  - macOS: Homebrew's `g++-16`, and the Command Line Tools' `clang++`.
+- Every run test is built and run once per standard in `VLIBCPP_TEST_CXX_STANDARDS` (20, 23 and 26) that the compiler
+  supports, named `<name>.cxx<std>`. One test after a first `check.sh`:
+  `cmake --build build/gcc && ctest --test-dir build/gcc -R '^quick\.cxx20$'`.
+- `<cerastes.h>` comes from `../cerastes/include`. To use another directory, set `VLIBCPP_CERASTES_INCLUDE_DIR`: as an
+  environment variable for `check.sh`, or as a cache variable for CMake.
+- `doc/build_antora.sh` builds the documentation into `build/doc`. It runs `npm ci` in `doc/`, checks the UI bundle's
+  SHA-256, and fails on any Antora warning.
+- CI:
+  - `.github/workflows/ci.yml` runs `scripts/check.sh <cc> <cc>-asan` for each compiler on `ubuntu-26.04` (x86-64) and
+    `xcode-27` (arm64), the runners of vlibc and cerastes. It checks out cerastes's `include/` next to vlibcpp at the
+    commit in `CERASTES_COMMIT`. Move that commit deliberately, to a commit on cerastes's `main`.
+  - `.github/workflows/docs.yml` builds the docs on pull requests, and deploys them to GitHub Pages from `main`.
+
+## Layout
+
+- `include/vlibcpp/detail/config.hpp` is included first by every vlibcpp header. It rejects anything before C++20,
+  defines `VLIBCPP_VERSION_MAJOR`/`_MINOR`/`_PATCH` and `VLIBCPP_VERSION` (`BOOST_VERSION`'s encoding), and includes
+  `<cerastes.h>`. The version equals `project(VERSION)` in `CMakeLists.txt`, and `test/check_cmake_version.cpp`
+  checks it, so change both together. The version macros are kept out of `<vlibcpp/version.hpp>`, which is left for
+  a component named after `<version>`.
+- Include guards are `VLIBCPP_<PATH>_HPP`, after the path below `include/` (`vlibcpp/detail/config.hpp` has
+  `VLIBCPP_DETAIL_CONFIG_HPP`, and `vlibcpp.hpp` has `VLIBCPP_HPP`). The tests check them.
+- `CMakeLists.txt`: the interface target `vlibcpp::vlibcpp` requires `cxx_std_20` and puts `include/` and
+  `VLIBCPP_CERASTES_INCLUDE_DIR` on the include path, and carries nothing else (no warning or sanitizer flags). As the
+  top-level project it adds `test/` (`BUILD_TESTING`) and the install rules: the headers, a CMake package
+  (`share/cmake/vlibcpp`, `cmake/vlibcppConfig.cmake.in`) and a pkg-config file (`share/pkgconfig`,
+  `cmake/vlibcpp.pc.in`). `<cerastes.h>` is never copied or installed. The installed package records the configured
+  cerastes directory as an overridable default.
+- `test/CMakeLists.txt`:
+  - Every program is built with the owner's Boost test Jamfiles' warnings as errors.
+  - Run tests: `quick.cpp`, `check_cmake_version.cpp`, every `test/test_*.cpp` (found by glob), and every
+    `example/*.cpp` as `example.<name>`. The harness is `test/lightweight_test.hpp` (`VLIBCPP_TEST`, `VLIBCPP_TEST_EQ`,
+    `VLIBCPP_TEST_NE`, `VLIBCPP_TEST_CSTR_EQ`, `vlibcpp_test::report_errors()`), after Boost.Core's; vlibcpp depends on
+    no Boost library.
+  - Header checks: generated translation units in `build/<config>/test/headers/`. Every header compiles alone (and
+    defines its guard) and twice. A component header also compiles before and after the standard header of its name.
+    They are build targets, so a failing header breaks `cmake --build`.
+  - Compile-fail tests: `vlibcpp_add_compile_fail_test(<name> <source> <std> <regex>)`. Through
+    `expect_compile_fail.cmake`, the build must fail and print a diagnostic matching the regex.
+    `compile_tests/config_cxx17_fail.cpp` checks that C++17 is rejected.
+  - `cmake_subdir_test` (`add_subdirectory`) and `cmake_install_test` (`find_package` against a prefix installed in
+    the build tree) are run by `ctest --build-and-test` with the same compiler.
+- `example/`: programs that the docs include. `doc/modules/ROOT/examples` is a link to `../../../example`, as in the
+  Boost libraries, and every example is built and run as a test.
+- `doc/` (Antora): `antora.yml`, `vlibcpp-playbook.yml`, `build_antora.sh`, `package.json` and `package-lock.json`
+  (cerastes's exact pins), `.node-version` (cerastes's: 26), `modules/ROOT/{nav.adoc,pages/}`, and `ui/`.
+  `ui/README.md` records `ui/`'s provenance: cerastes's vendored Antora default UI zip and brand assets,
+  byte-identical, with vlibcpp's header, footer and `vlibcpp.css`.
+
+## Code style
+
+The owner's Boost libraries' style (as in vlibc, vlibm and cerastes decision 0051; the models are `boost/libs/int128`,
+`decimal` and `charconv`), for every C++ file here, headers and tests included:
+- Allman braces everywhere: functions, classes, structures, enumerations, lambda bodies, and
+  `if`/`else`/`for`/`while`/`do`/`switch` put `{` on a line of its own. Every control statement has braces, even around
+  one line. `else` and `else if` start their own line after the `}`.
+- 4-space indentation, no tabs. In a `switch` the `case` labels are indented one level and their statements another.
+  Preprocessor directives inside a function are indented to the code's level, with a blank line around them.
+- Namespaces open on the same line (`namespace vstd {`) and close with `} // namespace vstd`.
+- `*` and `&` belong to the type: `T* p`, `const T& r`; one declarator per declaration.
+- Unsigned literals carry `U` (`1U << 20U`); initialize with braces (`const std::uint64_t lo {a & UINT32_MAX};`), but keep
+  parentheses where braces would select an `initializer_list` constructor.
+- `if (`, `for (`, `while (`, `switch (` with a space; none between a function's name and `(`. Lines up to about 120
+  columns.
+
+## Requirements for every component
+
+- **Languages:** C++20 and later. Each test runs as C++20, C++23 and C++26; behaviour must not differ between them
+  unless the standard says it does.
+- **CI:** builds and runs in CI on Linux x86-64 and on macOS arm64, with GCC and with Clang on both, also under
+  AddressSanitizer and UBSan. Don't rely on what only libstdc++, libc++ or one platform provides unless the other has
+  its own path. On macOS, `g++` is Apple Clang, so GCC is invoked by its versioned name (`g++-16`).
+- **License:** every file is dual-licensed under BSL-1.0 (`LICENSE-BSL`) and Apache-2.0 WITH LLVM-exception
+  (`LICENSE-APACHE`), as vlibc and vlibm are (owner, 2026-12-06), and its header comment carries
+  `SPDX-License-Identifier: BSL-1.0 OR Apache-2.0 WITH LLVM-exception`. The exceptions are the UI files copied from
+  cerastes, which keep cerastes's Apache-2.0 WITH LLVM-exception (`doc/ui/README.md`, "Licenses").
+- **Contracts:** each function carries a cerastes contract that states what it computes, not only that it is safe to
+  call.
+- **Documentation:** each component has its page, and its examples live in `example/`.
+
+## Cerastes annotations
+
+- Contracts use the `CERASTES_*` macros from `<cerastes.h>` (source: `../cerastes/include/cerastes.h`). That header
+  must be on the include path; don't copy it into this repo. `vlibcpp/detail/config.hpp` includes it.
+- With an ordinary compiler the macros expand to nothing, so annotated code is plain C++. The exceptions are
+  `CERASTES_PURE` and `CERASTES_PREDICATE`, which expand to `inline`. Under the cerastes front end each macro becomes a
+  `[[cerastes::…]]` attribute.
+- The attribute namespace is closed: read `<cerastes.h>` for its current list. Never write `assert` (use `check`); there
+  is no `assume`.
+- Write `CERASTES_PURE` and `CERASTES_PREDICATE` first in a declaration, before `static`, `constexpr` and the return
+  type.
+- Placement rules are in `../cerastes/internal/decisions/0006-annotation-language-v0.md`. The user docs are in
+  `../cerastes/doc/modules/ROOT/pages/annotations.adoc`.
+- Don't invent attributes or spec functions. If a contract needs one, raise it as a design question for cerastes.
+
+## Documentation
+
+- The organization's convention (cerastes decision 0004): every repository serves its docs at
+  `https://cerastes.dev/<repo>/doc/` from its own GitHub Pages site. `doc/vlibcpp-playbook.yml`'s `site.url` is
+  `https://cerastes.dev/vlibcpp/doc`, and `docs.yml` stages the site in `doc/`, with a redirect and `404.html` at the
+  root. Pages must be enabled on the repository with "GitHub Actions" as the source.
+- The UI is cerastes's (see `doc/ui/README.md`), so the docs look like cerastes's. When cerastes changes its bundle or
+  its supplemental files, copy them here.
+- Write `pass:[C++]` in prose (also `pass:[C++20]`, `pass:[libc++]`). A bare `++` pair in a paragraph is a passthrough
+  that swallows text without a warning.
+- Pages describe only what exists. Code shown on a page is included from `example/` with `include::example$...[]`, so
+  it is built and run.
+
+## Git
+
+- Commit to local `main` without asking, at the end of a session and after each change the owner asks for. Never
+  push; the owner pushes (owner, 2026-12-06, as in vlibc, vlibm and cerastes).
+- Never add a `Co-Authored-By: Claude` trailer, or any other Claude attribution, to a commit.

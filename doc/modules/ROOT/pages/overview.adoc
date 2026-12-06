@@ -1,0 +1,45 @@
+////
+Part of vlibcpp, under the Apache License v2.0 with LLVM Exceptions or the Boost Software License 1.0.
+SPDX-License-Identifier: BSL-1.0 OR Apache-2.0 WITH LLVM-exception
+////
+
+[#overview]
+= vlibcpp: The Verified pass:[C++] Standard Library
+:idprefix: overview_
+
+== Description
+
+vlibcpp is the pass:[C++] standard library of https://cerastes.dev/cerastes/doc/[cerastes], a deductive verifier for C and pass:[C++].
+Its functions are to carry cerastes contracts, written with the `CERASTES_*` macros of `<cerastes.h>`, that state what each function computes.
+cerastes reads those contracts when it verifies a program that uses vlibcpp.
+With an ordinary compiler the macros expand to nothing, so vlibcpp's headers are ordinary pass:[C++] and a program builds with them as with any other library.
+
+Each component is a header, `<vlibcpp/<component>.hpp>`, named after the standard library header it corresponds to, and its names are in the namespace `vstd`.
+The convenience header `<vlibcpp.hpp>` includes every component.
+
+== Status
+
+vlibcpp is at its start.
+It has its framework (the headers' configuration, the build, the tests and this documentation) and no component yet.
+xref:file_structure.adoc[] lists the headers there are.
+
+== Requirements
+
+* pass:[C++20] or later.
+* GCC or Clang.
+* `<cerastes.h>`, from the `include/` directory of a https://github.com/cerastes-verifier/cerastes[cerastes] checkout.
+It is not part of vlibcpp; xref:getting_started.adoc[] shows how vlibcpp finds it.
+
+vlibcpp is header-only and needs no other library.
+
+== Supported Compilers
+
+The CI workflow builds and runs the tests with pass:[C++20], pass:[C++23] and pass:[C++26], with the compilers that cerastes uses:
+
+* Linux x86-64: GCC 16, and Clang 21 with pass:[libc++] 21;
+* macOS arm64: the Command Line Tools' Apple Clang, and Homebrew's GCC 16.
+
+== Related Projects
+
+* https://cerastes.dev/cerastes/doc/[cerastes]: the verifier, with its tutorial and reference.
+* https://github.com/cerastes-verifier/vlibc[vlibc]: the C standard library of cerastes.

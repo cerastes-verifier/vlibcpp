@@ -1,2 +1,67 @@
 # vlibcpp
 The Verified C++ Standard Library
+
+|                  | Main |
+|------------------|------|
+| Github Actions   | [![CI](https://github.com/cerastes-verifier/vlibcpp/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/cerastes-verifier/vlibcpp/actions/workflows/ci.yml) |
+| Docs             | [![Docs](https://github.com/cerastes-verifier/vlibcpp/actions/workflows/docs.yml/badge.svg?branch=main)](https://github.com/cerastes-verifier/vlibcpp/actions/workflows/docs.yml) |
+---
+
+vlibcpp is the C++ standard library of [cerastes](https://cerastes.dev), a deductive verifier for C and C++.
+Its functions are to carry cerastes contracts (the `CERASTES_*` macros of `<cerastes.h>`) that state what each function
+computes; cerastes reads them when it verifies a program that uses vlibcpp. With an ordinary compiler the macros expand
+to nothing, so vlibcpp's headers are ordinary C++.
+
+vlibcpp is at its start: it has its framework (the headers' configuration, the build, the tests and the documentation)
+and no component yet.
+
+# How To Use The Library
+
+This library is header-only and requires C++20 or newer, GCC or Clang, and `<cerastes.h>` from a
+[cerastes](https://github.com/cerastes-verifier/cerastes) checkout. It has no other dependency.
+
+## CMake
+
+```sh
+git clone https://github.com/cerastes-verifier/cerastes
+git clone https://github.com/cerastes-verifier/vlibcpp
+cmake -S vlibcpp -B vlibcpp/build -DBUILD_TESTING=OFF   # or -DCMAKE_INSTALL_PREFIX=/your/custom/path
+cmake --install vlibcpp/build
+```
+
+then you can use `find_package(vlibcpp REQUIRED)` and link `vlibcpp::vlibcpp`, or add the source tree with
+`add_subdirectory(vlibcpp)`. The project finds `<cerastes.h>` in `../cerastes/include`; set
+`VLIBCPP_CERASTES_INCLUDE_DIR` to use another directory.
+
+# Supported Platforms
+
+vlibcpp is tested with C++20, C++23 and C++26, on Linux x86-64 (GCC 16, and Clang 21 with libc++ 21) and on macOS
+arm64 (Apple Clang and GCC 16), the platforms and compilers of cerastes.
+
+# Synopsis
+
+Each component of the standard library is a header `<vlibcpp/<component>.hpp>`, and its names are in the namespace
+`vstd`:
+
+```cpp
+namespace vstd {
+
+// Components, as they are added
+
+} // namespace vstd
+```
+
+The entire library can be conveniently included with `#include <vlibcpp.hpp>`
+
+# Full Documentation
+
+The complete documentation can be found at: https://cerastes.dev/vlibcpp/doc/
+
+# Help and feedback
+
+* **[GitHub Issues](https://github.com/cerastes-verifier/vlibcpp/issues)** for bug reports. Search before opening a new one.
+
+# License
+
+vlibcpp is available under the Boost Software License 1.0 ([LICENSE-BSL](LICENSE-BSL)) or, at your option, the Apache
+License v2.0 with LLVM Exceptions ([LICENSE-APACHE](LICENSE-APACHE)).

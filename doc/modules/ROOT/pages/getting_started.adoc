@@ -1,0 +1,86 @@
+////
+Part of vlibcpp, under the Apache License v2.0 with LLVM Exceptions or the Boost Software License 1.0.
+SPDX-License-Identifier: BSL-1.0 OR Apache-2.0 WITH LLVM-exception
+////
+
+[#getting_started]
+= Getting Started
+:idprefix: gs_
+
+vlibcpp is header-only.
+A program needs two directories on its include path: vlibcpp's `include/` and the directory of `<cerastes.h>`, which is cerastes's `include/`.
+It is then enough to include the convenience header:
+
+[source,c++]
+----
+#include <vlibcpp.hpp>
+----
+
+[#gs_cmake]
+== CMake
+
+vlibcpp's CMake project defines one target, `vlibcpp::vlibcpp`.
+It puts both directories on the include path and requires pass:[C++20].
+The project looks for `<cerastes.h>` in `../cerastes/include`, next to vlibcpp's own directory; to use another directory, set the cache variable `VLIBCPP_CERASTES_INCLUDE_DIR`.
+
+With vlibcpp's source tree in a subdirectory of your project:
+
+[source,cmake]
+----
+add_subdirectory(vlibcpp)
+target_link_libraries(my_program PRIVATE vlibcpp::vlibcpp)
+----
+
+Or install it, and find the installed package:
+
+[source,sh]
+----
+git clone https://github.com/cerastes-verifier/cerastes
+git clone https://github.com/cerastes-verifier/vlibcpp
+cmake -S vlibcpp -B vlibcpp/build -DBUILD_TESTING=OFF
+cmake --install vlibcpp/build --prefix /your/prefix
+----
+
+[source,cmake]
+----
+find_package(vlibcpp REQUIRED)
+target_link_libraries(my_program PRIVATE vlibcpp::vlibcpp)
+----
+
+`<cerastes.h>` is not installed with vlibcpp.
+The installed package finds it in the directory vlibcpp was configured with.
+If cerastes is somewhere else when your project is configured, set `VLIBCPP_CERASTES_INCLUDE_DIR` to its `include/` directory before `find_package`.
+
+[#gs_pkg_config]
+== pkg-config
+
+The installation also has a pkg-config file, `share/pkgconfig/vlibcpp.pc`:
+
+[source,sh]
+----
+pkg-config --cflags vlibcpp
+----
+
+It gives both directories.
+The directory of `<cerastes.h>` is the variable `cerastes_includedir`, which `--define-variable=cerastes_includedir=<directory>` changes.
+
+[#gs_include_path]
+== The Include Path Alone
+
+Without a build system, put the two directories on the include path and choose pass:[C++20] or later:
+
+[source,sh]
+----
+g++ -std=c++20 -I vlibcpp/include -I cerastes/include my_program.cpp
+----
+
+[#gs_first_program]
+== A First Program
+
+.This https://github.com/cerastes-verifier/vlibcpp/blob/main/example/hello_world.cpp[example] prints vlibcpp's version
+====
+[source,c++]
+----
+include::example$hello_world.cpp[]
+----
+====

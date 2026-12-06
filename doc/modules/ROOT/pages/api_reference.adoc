@@ -1,0 +1,48 @@
+////
+Part of vlibcpp, under the Apache License v2.0 with LLVM Exceptions or the Boost Software License 1.0.
+SPDX-License-Identifier: BSL-1.0 OR Apache-2.0 WITH LLVM-exception
+////
+
+[#api_reference]
+= API Reference
+:idprefix: api_ref_
+
+[#api_namespaces]
+== Namespaces
+
+[cols="1,2", options="header"]
+|===
+| Namespace | Description
+
+| `vstd`
+| The names of every component (there is none yet)
+
+|===
+
+[#api_macros]
+== Macros
+
+Every vlibcpp header defines these macros.
+
+[cols="1,2", options="header"]
+|===
+| Macro | Description
+
+| `VLIBCPP_VERSION_MAJOR`
+| The major version, an integer constant
+
+| `VLIBCPP_VERSION_MINOR`
+| The minor version, an integer constant
+
+| `VLIBCPP_VERSION_PATCH`
+| The patch version, an integer constant
+
+| `VLIBCPP_VERSION`
+| The version as one integer constant, `VLIBCPP_VERSION_MAJOR * 100000 + VLIBCPP_VERSION_MINOR * 100 + VLIBCPP_VERSION_PATCH` (the encoding of `BOOST_VERSION`)
+
+|===
+
+[#api_headers]
+== Headers
+
+xref:file_structure.adoc[] lists the headers.

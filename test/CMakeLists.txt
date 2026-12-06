@@ -1,0 +1,178 @@
+# Part of vlibcpp, under the Apache License v2.0 with LLVM Exceptions or the Boost Software License 1.0.
+# SPDX-License-Identifier: BSL-1.0 OR Apache-2.0 WITH LLVM-exception
+#
+# vlibcpp's tests, with CTest (no Boost and no b2):
+# - run tests: quick.cpp, check_cmake_version.cpp, every test/test_*.cpp and every example/*.cpp, each built and run once
+#   per C++ standard in VLIBCPP_TEST_CXX_STANDARDS that the compiler supports, as <name>.cxx<std>;
+# - header checks: every header under include/ compiles on its own (and defines its include guard), twice, and before
+#   and after the standard header of the same name; these are build targets, so a header that fails breaks the build;
+# - compile-fail tests: a program that must not compile, with the diagnostic it must produce (compile_tests/);
+# - consumer projects: cmake_subdir_test (add_subdirectory) and cmake_install_test (find_package after an install).
+# Every program is built with the warnings of the owner's Boost libraries' test Jamfiles, as errors.
+
+if(NOT CMAKE_CXX_COMPILER_ID MATCHES "^(GNU|Clang|AppleClang)$")
+    message(FATAL_ERROR "vlibcpp's tests support GCC and Clang only (${CMAKE_CXX_COMPILER_ID})")
+endif()
+
+set(VLIBCPP_TEST_CXX_STANDARDS "20;23;26" CACHE STRING "The C++ standards the tests are built with, where supported")
+
+set(standards)
+foreach(std IN LISTS VLIBCPP_TEST_CXX_STANDARDS)
+    if("cxx_std_${std}" IN_LIST CMAKE_CXX_COMPILE_FEATURES)
+        list(APPEND standards "${std}")
+    else()
+        message(STATUS "vlibcpp: ${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION} has no C++${std}: skipped")
+    endif()
+endforeach()
+if(NOT standards)
+    message(FATAL_ERROR "vlibcpp: none of the standards in VLIBCPP_TEST_CXX_STANDARDS (${VLIBCPP_TEST_CXX_STANDARDS}) "
+                        "is supported by ${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION}")
+endif()
+
+# Sanitizers for every test program (scripts/check.sh's <compiler>-asan configs): "" (none) or "address,undefined".
+set(VLIBCPP_SANITIZE "" CACHE STRING "-fsanitize= list for the tests: empty or address,undefined")
+
+# The flags of every test program; consumers of vlibcpp::vlibcpp get none of them.
+add_library(vlibcpp_test_options INTERFACE)
+target_compile_options(vlibcpp_test_options INTERFACE
+        -Wall -Wextra -Werror
+        -Wsign-conversion -Wconversion -Wundef -Wold-style-cast -Wfloat-equal -Wshadow -Wcast-qual -Wcast-align
+        -Wdouble-promotion -Wformat=2
+        $<$<CXX_COMPILER_ID:GNU>:-Wlogical-op -Wstack-protector>
+        $<$<CXX_COMPILER_ID:Clang,AppleClang>:-Wnull-dereference -Wthread-safety -Wunused-lambda-capture -Wassign-enum>
+)
+if(VLIBCPP_SANITIZE)
+    target_compile_options(vlibcpp_test_options INTERFACE
+            -fsanitize=${VLIBCPP_SANITIZE} -fno-sanitize-recover=all -fno-omit-frame-pointer)
+    target_link_options(vlibcpp_test_options INTERFACE -fsanitize=${VLIBCPP_SANITIZE})
+endif()
+
+# vlibcpp_set_standard(<target> <std>): exactly C++<std>, without GNU extensions.
+function(vlibcpp_set_standard target std)
+    set_target_properties("${target}" PROPERTIES CXX_STANDARD "${std}" CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
+endfunction()
+
+# vlibcpp_add_run_test(<name> <source> [ARGUMENTS <argument>...]): the test <name>.cxx<std> for each standard builds
+# <source> and runs it with the arguments; it passes when the program returns 0.
+function(vlibcpp_add_run_test name source)
+    cmake_parse_arguments(PARSE_ARGV 2 arg "" "" "ARGUMENTS")
+    foreach(std IN LISTS standards)
+        set(target "${name}.cxx${std}")
+        add_executable("${target}" "${source}")
+        target_link_libraries("${target}" PRIVATE vlibcpp::vlibcpp vlibcpp_test_options)
+        vlibcpp_set_standard("${target}" "${std}")
+        add_test(NAME "${target}" COMMAND "${target}" ${arg_ARGUMENTS})
+        set_tests_properties("${target}" PROPERTIES ENVIRONMENT "UBSAN_OPTIONS=print_stacktrace=1" TIMEOUT 120)
+    endforeach()
+endfunction()
+
+# vlibcpp_add_compile_fail_test(<name> <source> <std> <regex>): building <source> as C++<std> must fail with a
+# diagnostic that matches <regex> (expect_compile_fail.cmake), so it cannot pass by failing for another reason.  The
+# target is left out of the build; the test builds it.  It is not linked to vlibcpp::vlibcpp, whose cxx_std_20 would
+# raise the standard, nor to vlibcpp_test_options: without -Werror only a hard error fails the build.
+function(vlibcpp_add_compile_fail_test name source std regex)
+    add_executable("${name}" EXCLUDE_FROM_ALL "${source}")
+    target_include_directories("${name}" PRIVATE $<TARGET_PROPERTY:vlibcpp,INTERFACE_INCLUDE_DIRECTORIES>)
+    vlibcpp_set_standard("${name}" "${std}")
+    add_test(NAME "${name}"
+             COMMAND "${CMAKE_COMMAND}" "-DBUILD_DIR=${CMAKE_BINARY_DIR}" "-DTARGET=${name}" "-DREGEX=${regex}"
+                     -P "${CMAKE_CURRENT_SOURCE_DIR}/expect_compile_fail.cmake")
+    set_tests_properties("${name}" PROPERTIES RESOURCE_LOCK vlibcpp_build_tree)
+endfunction()
+
+# Run tests.
+vlibcpp_add_run_test(quick quick.cpp)
+vlibcpp_add_run_test(check_cmake_version check_cmake_version.cpp ARGUMENTS "${PROJECT_VERSION}")
+
+file(GLOB tests CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/test_*.cpp")
+foreach(path IN LISTS tests)
+    cmake_path(GET path STEM stem)
+    vlibcpp_add_run_test("${stem}" "${path}")
+endforeach()
+
+# The examples, which the documentation includes (doc/modules/ROOT/examples is a link to example/).
+file(GLOB examples CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/example/*.cpp")
+foreach(path IN LISTS examples)
+    cmake_path(GET path STEM stem)
+    vlibcpp_add_run_test("example.${stem}" "${path}")
+endforeach()
+
+# Header checks: one translation unit per header, form and standard, written into the build tree.
+set(form_alone [=[
+#include <@header@>
+#ifndef @guard@
+#  error "<@header@> does not define @guard@"
+#endif
+]=])
+set(form_twice [=[
+#include <@header@>
+#include <@header@>
+]=])
+# A component header <vlibcpp/<name>.hpp> is named after the standard header <name>: both orders must compile.
+set(form_std_first [=[
+#if __has_include(<@std_header@>)
+#  include <@std_header@>
+#endif
+#include <@header@>
+]=])
+set(form_vlibcpp_first [=[
+#include <@header@>
+#if __has_include(<@std_header@>)
+#  include <@std_header@>
+#endif
+]=])
+
+file(GLOB_RECURSE headers CONFIGURE_DEPENDS RELATIVE "${PROJECT_SOURCE_DIR}/include" "${PROJECT_SOURCE_DIR}/include/*.hpp")
+foreach(std IN LISTS standards)
+    set(sources)
+    foreach(header IN LISTS headers)
+        # vlibcpp.hpp -> VLIBCPP_HPP; vlibcpp/detail/config.hpp -> VLIBCPP_DETAIL_CONFIG_HPP
+        string(REGEX REPLACE "\\.hpp$" "" stem "${header}")
+        string(REPLACE "/" "_" flat "${stem}")
+        string(TOUPPER "${flat}_HPP" guard)
+        set(forms alone twice)
+        if(header MATCHES "^vlibcpp/([^/]+)\\.hpp$")
+            set(std_header "${CMAKE_MATCH_1}")
+            list(APPEND forms std_first vlibcpp_first)
+        endif()
+        foreach(form IN LISTS forms)
+            set(source "${CMAKE_CURRENT_BINARY_DIR}/headers/${flat}.${form}.cxx${std}.cpp")
+            file(CONFIGURE OUTPUT "${source}" CONTENT "${form_${form}}" @ONLY)
+            list(APPEND sources "${source}")
+        endforeach()
+    endforeach()
+    add_library("vlibcpp_headers.cxx${std}" OBJECT ${sources})
+    target_link_libraries("vlibcpp_headers.cxx${std}" PRIVATE vlibcpp::vlibcpp vlibcpp_test_options)
+    vlibcpp_set_standard("vlibcpp_headers.cxx${std}" "${std}")
+endforeach()
+
+# Compile-fail tests.
+vlibcpp_add_compile_fail_test(config_cxx17_fail compile_tests/config_cxx17_fail.cpp 17
+                              "vlibcpp requires C\\+\\+20 or later")
+
+# Consumer projects, built with this build's compiler and flags by ctest --build-and-test, and run.
+# cmake_subdir_test adds this source tree with add_subdirectory.
+add_test(NAME cmake_subdir_test
+         COMMAND "${CMAKE_CTEST_COMMAND}"
+                 --build-and-test "${CMAKE_CURRENT_SOURCE_DIR}/cmake_subdir_test"
+                                  "${CMAKE_CURRENT_BINARY_DIR}/cmake_subdir_test"
+                 --build-generator "${CMAKE_GENERATOR}"
+                 --build-options "-DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER}" "-DCMAKE_CXX_FLAGS=${CMAKE_CXX_FLAGS}"
+                                 "-DVLIBCPP_CERASTES_INCLUDE_DIR=${VLIBCPP_CERASTES_INCLUDE_DIR}"
+                 --test-command "${CMAKE_CTEST_COMMAND}" --output-on-failure)
+
+# cmake_install_test finds the package installed into a prefix in the build tree, and nothing else: <cerastes.h> is
+# found through the installed vlibcppConfig.cmake.
+set(install_prefix "${CMAKE_CURRENT_BINARY_DIR}/cmake_install_test/prefix")
+add_test(NAME cmake_install_test.install
+         COMMAND "${CMAKE_COMMAND}" --install "${PROJECT_BINARY_DIR}" --prefix "${install_prefix}")
+set_tests_properties(cmake_install_test.install PROPERTIES FIXTURES_SETUP vlibcpp_installed)
+add_test(NAME cmake_install_test
+         COMMAND "${CMAKE_CTEST_COMMAND}"
+                 --build-and-test "${CMAKE_CURRENT_SOURCE_DIR}/cmake_install_test"
+                                  "${CMAKE_CURRENT_BINARY_DIR}/cmake_install_test/build"
+                 --build-generator "${CMAKE_GENERATOR}"
+                 --build-options "-DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER}" "-DCMAKE_CXX_FLAGS=${CMAKE_CXX_FLAGS}"
+                                 "-DCMAKE_PREFIX_PATH=${install_prefix}"
+                 --test-command "${CMAKE_CTEST_COMMAND}" --output-on-failure)
+set_tests_properties(cmake_install_test PROPERTIES FIXTURES_REQUIRED vlibcpp_installed)

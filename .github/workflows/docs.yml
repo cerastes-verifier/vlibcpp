@@ -1,0 +1,107 @@
+# Part of vlibcpp, under the Apache License v2.0 with LLVM Exceptions or the Boost Software License 1.0.
+# SPDX-License-Identifier: BSL-1.0 OR Apache-2.0 WITH LLVM-exception
+#
+# The documentation (doc/, Antora): built on pull requests, built and deployed to GitHub Pages on pushes to main.  The
+# workflow is cerastes's .github/workflows/docs.yml without its doc-example lints.  The examples the pages include
+# (example/) are built and run as tests by ci.yml.
+#
+# The repository's Pages source must be "GitHub Actions" (Settings, Pages).
+#
+# Actions are pinned to full commit SHAs (the comment gives the release); change them deliberately, never through a
+# moving tag.
+name: Docs
+
+on:
+  pull_request:
+    paths:
+      - 'doc/**'
+      - 'example/**'
+      - '.github/workflows/docs.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'doc/**'
+      - 'example/**'
+      - '.github/workflows/docs.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Deploys (pushes and dispatches on main) share one group and never cancel each other.  GitHub keeps at most one
+# pending run per group, so the newest push waits and wins, and deploys cannot land out of order.  Every other run
+# (pull requests, dispatches on other branches) has a group per ref and cancels its own superseded runs, so it never
+# queues behind a deploy.
+concurrency:
+  group: ${{ (github.ref == 'refs/heads/main' && github.event_name != 'pull_request') && 'pages' || format('docs-{0}', github.ref) }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' || github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: doc/.node-version
+          cache: npm
+          cache-dependency-path: doc/package-lock.json
+      - name: Build the docs (fails on any Antora warning)
+        run: doc/build_antora.sh
+      # Convention (cerastes decision 0004): every repository of the organization serves its docs at
+      # https://cerastes.dev/<repo>/doc/.  GitHub serves this repository's Pages site at /vlibcpp/, so the artifact root
+      # holds a redirect and the Antora site lives in doc/ below it.  site.url in doc/vlibcpp-playbook.yml is
+      # https://cerastes.dev/vlibcpp/doc to match.
+      - name: Stage the Pages artifact (site in doc/)
+        if: github.event_name != 'pull_request'
+        run: |
+          rm -rf build/pages
+          mkdir -p build/pages
+          cp -R build/doc build/pages/doc
+          # GitHub Pages serves a custom 404 page only from the site root.  Antora's 404.html uses root-absolute
+          # /vlibcpp/doc/... links (from site.url), so it works unchanged there.
+          cp build/doc/404.html build/pages/404.html
+          cat > build/pages/index.html <<'HTML'
+          <!DOCTYPE html>
+          <html lang="en">
+          <head>
+          <meta charset="utf-8">
+          <title>vlibcpp</title>
+          <link rel="canonical" href="https://cerastes.dev/vlibcpp/doc/">
+          <meta http-equiv="refresh" content="0; url=doc/">
+          </head>
+          <body>
+          <p><a href="doc/">vlibcpp documentation</a></p>
+          </body>
+          </html>
+          HTML
+      - name: Upload the site
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: build/pages
+
+  deploy:
+    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    # Longer than deploy-pages' own timeout (below), so a stuck deployment is cancelled by the action, which logs the
+    # last Pages status, instead of the runner killing the job silently.
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          timeout: 600000   # ms; the action's default, stated so the job limit above stays longer

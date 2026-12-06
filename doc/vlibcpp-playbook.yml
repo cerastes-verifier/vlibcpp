@@ -1,0 +1,42 @@
+# Part of vlibcpp, under the Apache License v2.0 with LLVM Exceptions or the Boost Software License 1.0.
+# SPDX-License-Identifier: BSL-1.0 OR Apache-2.0 WITH LLVM-exception
+#
+# Builds the documentation (doc/) from the working tree into build/doc/.  Used by doc/build_antora.sh, locally and in
+# .github/workflows/docs.yml.
+#
+# The site is served at https://cerastes.dev/vlibcpp/doc/, by the organization's convention (cerastes decision 0004):
+# every repository of cerastes-verifier serves its docs at https://cerastes.dev/<repo>/doc/, from its own GitHub Pages
+# project site.  site.url is set here only; it feeds the sitemap, the canonical links and 404.html.
+#
+# In Antora, a path that starts with ./ (the UI bundle, the supplemental files) resolves against this file's directory;
+# other relative paths (the content url, the output and cache directories) resolve against the current directory, so
+# doc/build_antora.sh runs Antora from this file's directory.
+site:
+  title: vlibcpp
+  url: https://cerastes.dev/vlibcpp/doc
+  start_page: ROOT::overview.adoc
+content:
+  sources:
+    - url: ..
+      start_path: doc
+      # HEAD: the checked-out branch.  For a local repository Antora reads its worktree, so uncommitted edits are built;
+      # in CI it is the commit that was checked out.
+      branches: HEAD
+      edit_url: 'https://github.com/cerastes-verifier/vlibcpp/edit/main/{path}'
+ui:
+  bundle:
+    # cerastes's vendored, checksummed copy of the Antora default UI (doc/ui/README.md).
+    url: ./ui/antora-ui-default.zip
+    snapshot: false
+  supplemental_files: ./ui/supplemental
+output:
+  dir: ../build/doc
+  clean: true
+runtime:
+  cache_dir: ../build/antora-cache
+  fetch: false
+  log:
+    failure_level: warn
+antora:
+  extensions:
+    - '@antora/lunr-extension'

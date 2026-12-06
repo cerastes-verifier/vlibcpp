@@ -1,0 +1,15 @@
+# Part of vlibcpp, under the Apache License v2.0 with LLVM Exceptions or the Boost Software License 1.0.
+# SPDX-License-Identifier: BSL-1.0 OR Apache-2.0 WITH LLVM-exception
+#
+# <cerastes.h> is not installed with vlibcpp: cerastes_includedir is the directory vlibcpp was configured with
+# (override it with pkg-config --define-variable=cerastes_includedir=<cerastes>/include).
+
+prefix=${pcfiledir}/@VLIBCPP_PC_PREFIX@
+includedir=${prefix}/@CMAKE_INSTALL_INCLUDEDIR@
+cerastes_includedir=@VLIBCPP_CERASTES_INCLUDE_DIR@
+
+Name: vlibcpp
+Description: The verified C++ standard library for cerastes
+Version: @PROJECT_VERSION@
+Cflags: -I${includedir} -I${cerastes_includedir}
+Libs:

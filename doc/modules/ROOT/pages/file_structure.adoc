@@ -1,0 +1,24 @@
+////
+Part of vlibcpp, under the Apache License v2.0 with LLVM Exceptions or the Boost Software License 1.0.
+SPDX-License-Identifier: BSL-1.0 OR Apache-2.0 WITH LLVM-exception
+////
+
+[#structure]
+= Directory Structure
+:idprefix: structure_
+
+The whole library can be included with `<vlibcpp.hpp>`, or each component on its own with `<vlibcpp/<component>.hpp>`.
+There is no component header yet.
+
+[cols="1,2", options="header"]
+|===
+| Header | Description
+
+| `<vlibcpp.hpp>`
+| Convenience header: includes every component header
+
+|===
+
+The headers in `vlibcpp/detail/` are internal and are not to be included directly.
+Every vlibcpp header includes `<vlibcpp/detail/config.hpp>` first.
+That header requires pass:[C++20], defines the xref:api_reference.adoc#api_macros[version macros] and includes `<cerastes.h>`.
