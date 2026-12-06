@@ -15,7 +15,7 @@ SPDX-License-Identifier: BSL-1.0 OR Apache-2.0 WITH LLVM-exception
 | Namespace | Description
 
 | `vstd`
-| The names of every component (there is none yet)
+| The names of every component: `array`, `to_array` and `get` (see xref:array.adoc[]), and the `swap` and comparison operators of `array`
 
 |===
 
@@ -46,3 +46,4 @@ Every vlibcpp header defines these macros.
 == Headers
 
 xref:file_structure.adoc[] lists the headers.
+The reference of `<vlibcpp/array.hpp>` is the xref:array.adoc[] page.

@@ -1,0 +1,300 @@
+////
+Part of vlibcpp, under the Apache License v2.0 with LLVM Exceptions or the Boost Software License 1.0.
+SPDX-License-Identifier: BSL-1.0 OR Apache-2.0 WITH LLVM-exception
+////
+
+[#array]
+= Array
+:idprefix: array_
+
+[#array_description]
+== Description
+
+`vstd::array<T, N>`, in `<vlibcpp/array.hpp>`, is the counterpart of `std::array`: a fixed-size aggregate with the interface of [array] in the pass:[C++] standard, for pass:[C++20], pass:[C++23] and pass:[C++26].
+Every function carries a cerastes contract.
+The xref:#array_contracts[contracts] section says what they state, and what is not yet verified.
+
+[source,c++]
+----
+include::example$array_basic.cpp[tag=basic]
+----
+
+Every example on this page is built and run by the tests.
+Include it from `<vlibcpp/array.hpp>`, or from `<vlibcpp.hpp>`.
+
+[#array_synopsis]
+== Synopsis
+
+`vstd::array<T, N>` has one public data member, `elems_`, so that the class is an aggregate.
+It is not part of the interface.
+
+[#array_member_types]
+=== Member Types
+
+[cols="1,2", options="header"]
+|===
+| Type | Definition
+
+| `value_type` | `T`
+| `pointer` | `T*`
+| `const_pointer` | `const T*`
+| `reference` | `T&`
+| `const_reference` | `const T&`
+| `size_type` | `std::size_t`
+| `difference_type` | `std::ptrdiff_t`
+| `iterator` | `T*`
+| `const_iterator` | `const T*`
+| `reverse_iterator` | `std::reverse_iterator<iterator>`
+| `const_reverse_iterator` | `std::reverse_iterator<const_iterator>`
+
+|===
+
+[#array_member_functions]
+=== Member Functions
+
+[cols="2,3", options="header"]
+|===
+| Function | Description
+
+| `constexpr void fill(const T& u)`
+| Assigns `u` to every element
+
+| `constexpr void swap(array& y) noexcept(std::is_nothrow_swappable_v<T>)`
+| Swaps the elements of `*this` and `y`, one by one
+
+| `constexpr iterator begin() noexcept` +
+`constexpr const_iterator begin() const noexcept` +
+`constexpr const_iterator cbegin() const noexcept`
+| The iterator to the first element
+
+| `constexpr iterator end() noexcept` +
+`constexpr const_iterator end() const noexcept` +
+`constexpr const_iterator cend() const noexcept`
+| The iterator one past the last element
+
+| `constexpr reverse_iterator rbegin() noexcept` +
+`constexpr const_reverse_iterator rbegin() const noexcept` +
+`constexpr const_reverse_iterator crbegin() const noexcept`
+| The reverse iterator to the last element
+
+| `constexpr reverse_iterator rend() noexcept` +
+`constexpr const_reverse_iterator rend() const noexcept` +
+`constexpr const_reverse_iterator crend() const noexcept`
+| The reverse iterator one before the first element
+
+| `constexpr size_type size() const noexcept` +
+`constexpr size_type max_size() const noexcept`
+| `N`
+
+| `[[nodiscard]] constexpr bool empty() const noexcept`
+| `N == 0`
+
+| `constexpr reference operator[](size_type n)` +
+`constexpr const_reference operator[](size_type n) const`
+| The element `n`, unchecked
+
+| `constexpr reference at(size_type n)` +
+`constexpr const_reference at(size_type n) const`
+| The element `n`; throws `std::out_of_range` if `n >= N`
+
+| `constexpr reference front()` +
+`constexpr const_reference front() const`
+| The first element
+
+| `constexpr reference back()` +
+`constexpr const_reference back() const`
+| The last element
+
+| `constexpr T* data() noexcept` +
+`constexpr const T* data() const noexcept`
+| A pointer to the first element
+
+|===
+
+[#array_non_members]
+=== Non-Member Functions
+
+[cols="2,3", options="header"]
+|===
+| Function | Description
+
+| `template <class T, std::size_t N> constexpr bool operator==(const array<T, N>& x, const array<T, N>& y)`
+| `true` if every element of `x` is equal to the element of `y` at the same index, compared with `==`
+
+| `template <class T, std::size_t N> constexpr detail::synth_three_way_result<T> operator<=>(const array<T, N>& x, const array<T, N>& y)`
+| The lexicographical comparison of the elements, with the synth-three-way of the standard: `<=>` when `T` has it, otherwise `<` (so that `<`, `<=`, `>` and `>=` work)
+
+| `template <class T, std::size_t N> constexpr void swap(array<T, N>& x, array<T, N>& y) noexcept(noexcept(x.swap(y)))`
+| `x.swap(y)`; takes part in overload resolution only if `N == 0` or `T` is swappable
+
+| `template <class T, std::size_t N> constexpr array<std::remove_cv_t<T>, N> to_array(T (&a)[N])` +
+`template <class T, std::size_t N> constexpr array<std::remove_cv_t<T>, N> to_array(T (&&a)[N])`
+| The array of the elements of `a`, copied or moved; ill-formed if `T` is an array type, or is not copy (move) constructible
+
+| `template <std::size_t I, class T, std::size_t N> constexpr T& get(array<T, N>& a) noexcept` +
+`template <std::size_t I, class T, std::size_t N> constexpr T&& get(array<T, N>&& a) noexcept` +
+`template <std::size_t I, class T, std::size_t N> constexpr const T& get(const array<T, N>& a) noexcept` +
+`template <std::size_t I, class T, std::size_t N> constexpr const T&& get(const array<T, N>&& a) noexcept`
+| The element `I`; ill-formed if `I >= N`
+
+|===
+
+`vstd::array` has the tuple interface, so that structured bindings work:
+
+[cols="2,3", options="header"]
+|===
+| Specialization | Description
+
+| `std::tuple_size<vstd::array<T, N>>`
+| `std::integral_constant<std::size_t, N>`
+
+| `std::tuple_element<I, vstd::array<T, N>>`
+| `type` is `T`; ill-formed if `I >= N`
+
+|===
+
+[#array_deduction]
+=== Deduction Guide
+
+`+template <class T, class... U> array(T, U...) -> array<T, 1 + sizeof...(U)>+` deduces the element type and the size from the initializers, which must all have the type of the first; a program in which they do not is ill-formed.
+
+[source,c++]
+----
+include::example$array_tuple.cpp[tag=tuple]
+----
+
+[#array_empty]
+=== The Array of No Elements
+
+`vstd::array<T, 0>` is a specialization with no element: its one data member has an empty class type, so `vstd::array<T, 0> a {};` and `vstd::array<T, 0> a {{}};` are valid for any `T`, as with the standard libraries' `std::array`.
+Its `size()` and `max_size()` are `0`, its `empty()` is `true`, and its `fill` and `swap` do nothing.
+Any two arrays of no elements are equal.
+
+[source,c++]
+----
+include::example$array_empty.cpp[tag=empty]
+----
+
+[#array_contracts]
+== Contracts
+
+Each function carries a cerastes contract, written with the `CERASTES_*` macros of `<cerastes.h>`.
+These are the contracts of `vstd::array<T, N>` for `N > 0`; the array of no elements is below.
+`r` is the result of the function.
+
+[cols="2,2,3", options="header"]
+|===
+| Function | Requires | Ensures
+
+| `fill(u)`
+| 
+| Every element is equal to `u`
+
+| `swap(y)`, `swap(x, y)`
+|
+| Every element of each array is equal to the element at the same index of the other array on entry
+
+| `begin()`, `cbegin()`
+|
+| `r` is `elems_`, the address of the first element
+
+| `end()`, `cend()`
+|
+| `r` is `elems_ + N`
+
+| `rbegin()`, `crbegin()`
+|
+| `r.base()` is `elems_ + N`
+
+| `rend()`, `crend()`
+|
+| `r.base()` is `elems_`
+
+| `size()`, `max_size()`
+|
+| `r == N`
+
+| `empty()`
+|
+| `r` is `false`
+
+| `operator[](n)`
+| `n < N`
+| `r` is the element `n`
+
+| `at(n)`
+|
+| On a normal return, `n < N` and `r` is the element `n`
+
+| `front()`
+|
+| `r` is the first element
+
+| `back()`
+|
+| `r` is the last element
+
+| `data()`
+|
+| `r` is `elems_`
+
+| `operator==(x, y)`
+|
+| If `r` is `true`, every element of `x` is equal to the element of `y` at the same index
+
+| `operator<=>(x, y)`
+|
+| If `r` is equivalent to `std::strong_ordering::equal`, every element of `x` is equal to the element of `y` at the same index
+
+| `to_array(a)`
+|
+| Every element of `r` is equal to the element of `a` at the same index
+
+| `get<I>(a)`
+|
+| `r` is the element `I`
+
+|===
+
+=== How the contracts are stated
+
+* The value postconditions (`fill`, `swap`, `==`, `<=>`, `to_array`) compare elements through `detail::contract_equal`.
+It is a pure function that applies `==` to two values of a built-in type, an integer, an enumeration or a pointer (cv-qualified or not), and for any other type is `true`.
+So those postconditions are stated for the element types whose `==` is built in, and for any other element type they say nothing.
+The reason is that cerastes's front end type-checks the contract of every member function of a class template with every instance of the class, called or not, so a contract that compared the elements with `==` directly would break `vstd::array` of a type without `==`.
+* The quantifiers are `cerastes_forall` over pure functions in `vstd::detail`, not lambdas: the front end rejects a call of a pure function inside the lambda of a function template's contract, in every instance.
+Those pure functions are templates, which the front end accepts, but which `cerastes verify` does not accept as the function of a `cerastes_forall` yet.
+* The contracts of `==` and `<=>` state one direction only, that an equal result implies equal elements.
+The converse, that unequal arrays give a result that is not equal, needs an "exists" that cerastes does not have.
+* The loops of `fill`, `==` and `<=>` carry invariants that say what they have done up to the index, and a `decreases` clause.
+The loop of `swap` carries no such statement yet, so its invariant states only the bounds of the index.
+* The deduction guide cannot carry a contract.
+
+=== The array of no elements
+
+* `operator[](n)`, `front()` and `back()` require `false`: the standard leaves them undefined, and vlibcpp's versions call `std::abort`.
+* `at(n)` ensures `false`: it always throws `std::out_of_range`.
+* `begin()`, `end()`, `cbegin()`, `cend()` and `data()` return `nullptr`, and `rbegin()`, `rend()`, `crbegin()` and `crend()` have a `base()` that is `nullptr`.
+* `size()` and `max_size()` ensure `r == 0`, `empty()` ensures `r`, `operator==` ensures `r`, and `operator<=>` ensures that `r` is equivalent to `std::strong_ordering::equal`.
+* `fill` and `swap` do nothing and carry no contract.
+
+=== Status
+
+The contracts are placed and type-checked by cerastes's front end: `scripts/check_contracts.sh` runs it over the tests and the examples.
+They are not verified.
+`cerastes verify` does not support templates or class templates yet, and rejects a program that includes `<vlibcpp/array.hpp>` (or `<vlibcpp.hpp>`, which includes it): it reports each template as `cerastes-unsupported_declaration` ("a template is not supported by "cerastes verify"") and exits with status 2.
+With an ordinary compiler the contracts expand to nothing.
+
+[#array_differences]
+== Choices and Differences from std::array
+
+Where the standard leaves room, vlibcpp chooses:
+
+* `iterator` is `T*` and `const_iterator` is `const T*`.
+* `data()`, `begin()` and `end()` of the array of no elements are `nullptr`.
+* `operator[]`, `front()` and `back()` of the array of no elements abort, where the standard leaves them undefined.
+* `at()` throws `std::out_of_range` with the message `vstd::array::at: the index is out of range`.
+
+`vstd::array` is not `std::array`, and it is not one of the standard's tuple-like types.
+Library facilities that name `std::array` or call `std::get` qualified do not accept it: `std::apply`, `std::tuple_cat`, and, in pass:[C++23], the tuple-like constructors of `std::tuple` and `std::pair`.
+Structured bindings, `std::tuple_size` and `std::tuple_element` do work, and `get` is found by argument-dependent lookup.

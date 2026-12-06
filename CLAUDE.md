@@ -15,8 +15,11 @@ verifier for C and C++, checked out at `../cerastes`. Its C counterparts are vli
 - The repository mirrors the layout of the owner's Boost libraries (the models are `boostorg/int128`, `decimal` and
   `charconv`), with CMake and CTest only: no B2, no `build.jam`, no Jamfiles (owner, 2026-12-06).
 
-Status: the framework only, with no component yet. It holds the configuration header, CMake (target, install, package),
-the tests, CI, and the documentation at https://cerastes.dev/vlibcpp/doc/. vlibcpp's design has no cerastes decision
+Status: the framework and one component, `vstd::array` (`<vlibcpp/array.hpp>`, 2026-12-06). The framework is the
+configuration header, CMake (target, install, package), the tests, CI, and the documentation at
+https://cerastes.dev/vlibcpp/doc/. `cerastes verify` rejects every template (exit 2,
+`cerastes-unsupported_declaration`), so it rejects any program that includes `<vlibcpp/array.hpp>` or `<vlibcpp.hpp>`:
+the contracts are type-checked by cerastes's front end (`scripts/check_contracts.sh`), not verified. vlibcpp's design has no cerastes decision
 yet: what is trusted, what is verified, and how `vstd` relates to the platform's `std`. vlibc's design (cerastes
 decisions 0030 and 0048: the shim directory, `vlibc_` names, trust tags) is not vlibcpp's, so check with the owner
 before adopting any of it. cerastes cannot verify uses of C++ classes and templates yet (its installation page, "Known
@@ -36,6 +39,11 @@ limitations"); check `../cerastes/plan.md` before assuming what cerastes reads.
   `cmake --build build/gcc && ctest --test-dir build/gcc -R '^quick\.cxx20$'`.
 - `<cerastes.h>` comes from `../cerastes/include`. To use another directory, set `VLIBCPP_CERASTES_INCLUDE_DIR`: as an
   environment variable for `check.sh`, or as a cache variable for CMake.
+- `scripts/check_contracts.sh [file]...` runs cerastes's front end (`../cerastes/scripts/cerastes-fe.sh --c++20`) over
+  every `test/test_*.cpp` and `example/*.cpp`, or the files named, and fails if it reports anything. GCC and Clang never
+  see the contracts (the macros expand to nothing), so this is the only check that they parse and type-check in every
+  instance the tests create. It needs a built cerastes (`CERASTES_ROOT`, default `../cerastes`; `scripts/bootstrap.sh`
+  there) and is not run in CI. It is slow: tens of seconds per file. Read its exit status, not piped output.
 - `doc/build_antora.sh` builds the documentation into `build/doc`. It runs `npm ci` in `doc/`, checks the UI bundle's
   SHA-256, and fails on any Antora warning.
 - CI:
@@ -70,7 +78,8 @@ limitations"); check `../cerastes/plan.md` before assuming what cerastes reads.
     They are build targets, so a failing header breaks `cmake --build`.
   - Compile-fail tests: `vlibcpp_add_compile_fail_test(<name> <source> <std> <regex>)`. Through
     `expect_compile_fail.cmake`, the build must fail and print a diagnostic matching the regex.
-    `compile_tests/config_cxx17_fail.cpp` checks that C++17 is rejected.
+    `compile_tests/config_cxx17_fail.cpp` checks that C++17 is rejected; `compile_tests/array_*_fail.cpp` check the
+    static_assert messages of `<vlibcpp/array.hpp>`'s Mandates.
   - `cmake_subdir_test` (`add_subdirectory`) and `cmake_install_test` (`find_package` against a prefix installed in
     the build tree) are run by `ctest --build-and-test` with the same compiler.
 - `example/`: programs that the docs include. `doc/modules/ROOT/examples` is a link to `../../../example`, as in the
@@ -95,6 +104,9 @@ The owner's Boost libraries' style (as in vlibc, vlibm and cerastes decision 005
   parentheses where braces would select an `initializer_list` constructor.
 - `if (`, `for (`, `while (`, `switch (` with a space; none between a function's name and `(`. Lines up to about 120
   columns.
+- A function's contract macros, and a trailing requires-clause, go on their own lines, one level deeper than the
+  declaration and before its `{`. Loop annotations (`CERASTES_INVARIANT`, `CERASTES_DECREASES`) stand on their own
+  lines at the loop's level, just before it; the loop counter is declared before them.
 
 ## Requirements for every component
 
@@ -128,6 +140,23 @@ and vlibm, pending the owner's confirmation for vlibcpp.
 - Placement rules are in `../cerastes/internal/decisions/0006-annotation-language-v0.md`. The user docs are in
   `../cerastes/doc/modules/ROOT/pages/annotations.adoc`.
 - Don't invent attributes or spec functions. If a contract needs one, raise it as a design question for cerastes.
+- What cerastes's front end accepts in templates, found while writing `<vlibcpp/array.hpp>` (check with
+  `scripts/check_contracts.sh` and an explicit instantiation such as `template struct vstd::array<int, 3>;`):
+  - The contract of a member function of a class template is instantiated with the class, for every `T`, whether or not
+    the member is called; a trailing requires-clause does not shield it. So a contract never applies `==` (or any other
+    operation) to elements directly: element comparisons go through `vstd::detail::contract_equal`
+    (`include/vlibcpp/detail/contracts.hpp`), a pure function that is the built-in `==` for integers, enumerations and
+    pointers and `true` for any other type. The value postconditions say nothing for other element types.
+  - Quantifiers are `cerastes_forall(f, args...)` over pure function templates in `vstd::detail`. The lambda form
+    (`cerastes::forall`) needs a body that is one `return`, and fails in free function templates when it calls a pure
+    function. `cerastes verify` does not accept a template as `f` yet; that is open, with templates themselves.
+  - The trailing arguments of a quantifier are lvalues (members, parameters, locals, `cerastes_old(elems_)`): an rvalue
+    (`this`, `&x`, a bare template argument `N`) is rejected, so `N` is a template argument of the pure function.
+  - `forall` stands only where cerastes's annotations page allows it (a conjunct, after `||`, an arm of `?:`), not
+    inside `==` or under `!`, even though the front end accepts more. With no `exists`, `==` and `<=>` state one
+    direction only.
+  - A contract names only members declared before it: data members come first in a class. A comparison category
+    result is compared with `std::strong_ordering::equal`, not `0` (the literal is rejected).
 
 ## Documentation
 

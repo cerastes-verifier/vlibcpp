@@ -13,7 +13,8 @@ computes; cerastes reads them when it verifies a program that uses vlibcpp. With
 to nothing, so vlibcpp's headers are ordinary C++.
 
 vlibcpp is at its start: it has its framework (the headers' configuration, the build, the tests and the documentation)
-and no component yet.
+and one component, `vstd::array` (`<vlibcpp/array.hpp>`). Its contracts are type-checked by cerastes's front end but
+not verified yet: `cerastes verify` does not support templates.
 
 # How To Use The Library
 
@@ -46,6 +47,12 @@ Each component of the standard library is a header `<vlibcpp/<component>.hpp>`, 
 
 ```cpp
 namespace vstd {
+
+// <vlibcpp/array.hpp>
+template <class T, std::size_t N> struct array;           // the counterpart of std::array
+template <class T, std::size_t N> constexpr array<std::remove_cv_t<T>, N> to_array(T (&a)[N]);
+template <std::size_t I, class T, std::size_t N> constexpr T& get(array<T, N>& a) noexcept;
+// and the other overloads, == and <=>, and swap
 
 // Components, as they are added
 

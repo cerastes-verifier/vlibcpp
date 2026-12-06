@@ -150,6 +150,21 @@ endforeach()
 vlibcpp_add_compile_fail_test(config_cxx17_fail compile_tests/config_cxx17_fail.cpp 17
                               "vlibcpp requires C\\+\\+20 or later")
 
+vlibcpp_add_compile_fail_test(array_get_out_of_range_fail compile_tests/array_get_out_of_range_fail.cpp 20
+                              "vstd::get: the index is out of range")
+vlibcpp_add_compile_fail_test(array_tuple_element_out_of_range_fail
+                              compile_tests/array_tuple_element_out_of_range_fail.cpp 20
+                              "tuple_element of vstd::array: the index is out of range")
+vlibcpp_add_compile_fail_test(array_deduction_mixed_types_fail compile_tests/array_deduction_mixed_types_fail.cpp 20
+                              "vstd::array: deduction needs every initializer to have the same type")
+vlibcpp_add_compile_fail_test(array_to_array_multidimensional_fail
+                              compile_tests/array_to_array_multidimensional_fail.cpp 20
+                              "vstd::to_array: the element type is an array")
+vlibcpp_add_compile_fail_test(array_to_array_not_copyable_fail compile_tests/array_to_array_not_copyable_fail.cpp 20
+                              "vstd::to_array: the element type is not copy constructible")
+vlibcpp_add_compile_fail_test(array_to_array_not_movable_fail compile_tests/array_to_array_not_movable_fail.cpp 20
+                              "vstd::to_array: the element type is not move constructible")
+
 # Consumer projects, built with this build's compiler and flags by ctest --build-and-test, and run.
 # cmake_subdir_test adds this source tree with add_subdirectory.
 add_test(NAME cmake_subdir_test

@@ -8,7 +8,6 @@ SPDX-License-Identifier: BSL-1.0 OR Apache-2.0 WITH LLVM-exception
 :idprefix: structure_
 
 The whole library can be included with `<vlibcpp.hpp>`, or each component on its own with `<vlibcpp/<component>.hpp>`.
-There is no component header yet.
 
 [cols="1,2", options="header"]
 |===
@@ -16,6 +15,9 @@ There is no component header yet.
 
 | `<vlibcpp.hpp>`
 | Convenience header: includes every component header
+
+| `<vlibcpp/array.hpp>`
+| `vstd::array`, the counterpart of `std::array` (xref:array.adoc[])
 
 |===
 
