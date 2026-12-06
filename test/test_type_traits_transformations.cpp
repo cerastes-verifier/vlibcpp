@@ -126,12 +126,12 @@ static_assert(std::is_same_v<vstd::enable_if_t<true>, void>);
 static_assert(std::is_same_v<vstd::enable_if_t<true, int>, int>);
 static_assert(std::is_same_v<vstd::enable_if<true, long>::type, long>);
 
-template <class T, class = void>
+template <typename T, typename = void>
 struct has_type : vstd::false_type
 {
 };
 
-template <class T>
+template <typename T>
 struct has_type<T, vstd::void_t<typename T::type>> : vstd::true_type
 {
 };
@@ -142,13 +142,13 @@ static_assert(has_type<vstd::enable_if<true>>::value);
 static_assert(has_type<vstd::enable_if<true, int>>::value);
 
 // enable_if as a SFINAE condition of overloads.
-template <class T>
+template <typename T>
 constexpr vstd::enable_if_t<vstd::is_integral_v<T>, int> which(T)
 {
     return 1;
 }
 
-template <class T>
+template <typename T>
 constexpr vstd::enable_if_t<vstd::is_floating_point_v<T>, int> which(T)
 {
     return 2;
@@ -188,7 +188,7 @@ static_assert(std::is_same_v<vstd::underlying_type_t<unscoped_wchar>, wchar_t>);
 static_assert(std::is_same_v<vstd::underlying_type_t<scoped_char8>, char8_t>);
 
 // SFINAE-friendly: no member type for a type that is not an enumeration.
-template <class T>
+template <typename T>
 concept has_underlying_type = requires { typename vstd::underlying_type<T>::type; };
 
 static_assert(has_underlying_type<unscoped_enum>);
@@ -288,7 +288,7 @@ static_assert(aligned_storage_ok<100U, alignof(double)>());
 static_assert(aligned_storage_ok<1U, alignof(long double)>());
 
 // aligned_union
-template <std::size_t Len, class... Ts>
+template <std::size_t Len, typename... Ts>
 constexpr bool aligned_union_ok()
 {
     using u = vstd::aligned_union_t<Len, Ts...>;

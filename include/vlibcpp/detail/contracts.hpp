@@ -15,7 +15,7 @@ namespace vstd {
 namespace detail {
 
 // The types whose built-in == the cerastes front end reads: the integers, the enumerations and the pointers.
-template <class T>
+template <typename T>
 concept contract_comparable = std::is_integral_v<std::remove_cv_t<T>> || std::is_enum_v<std::remove_cv_t<T>> ||
                               std::is_pointer_v<std::remove_cv_t<T>>;
 
@@ -24,7 +24,7 @@ concept contract_comparable = std::is_integral_v<std::remove_cv_t<T>> || std::is
 // enumerations and pointers).  For every other element type this is true, so the postcondition says nothing: the front
 // end type-checks a contract of a member of a class template for every instance of the class, whether or not the member
 // is ever called, so a contract that wrote a == b would break an instance of a type that has no ==.
-template <class T, class U>
+template <typename T, typename U>
 CERASTES_PURE constexpr bool contract_equal(const T& a, const U& b) noexcept
 {
     if constexpr (contract_comparable<T> && contract_comparable<U> &&
@@ -46,28 +46,28 @@ CERASTES_PURE constexpr bool contract_equal(const T& a, const U& b) noexcept
 // the function (N), and a bound that is a variable of a loop is a parameter (n).
 
 // a[j] equals b[j] for every j < N.
-template <class T, class U, std::size_t N>
+template <typename T, typename U, std::size_t N>
 CERASTES_PURE constexpr bool contract_equal_at(std::size_t j, const T* a, const U* b) noexcept
 {
     return !(j < N) || contract_equal<T, U>(a[j], b[j]);
 }
 
 // a[j] equals b[j] for every j < n.
-template <class T, class U>
+template <typename T, typename U>
 CERASTES_PURE constexpr bool contract_equal_below(std::size_t j, const T* a, const U* b, std::size_t n) noexcept
 {
     return !(j < n) || contract_equal<T, U>(a[j], b[j]);
 }
 
 // a[j] equals x for every j < N.
-template <class T, std::size_t N>
+template <typename T, std::size_t N>
 CERASTES_PURE constexpr bool contract_value_at(std::size_t j, const T* a, const T& x) noexcept
 {
     return !(j < N) || contract_equal<T, T>(a[j], x);
 }
 
 // a[j] equals x for every j < n.
-template <class T>
+template <typename T>
 CERASTES_PURE constexpr bool contract_value_below(std::size_t j, const T* a, const T& x, std::size_t n) noexcept
 {
     return !(j < n) || contract_equal<T, T>(a[j], x);
@@ -75,7 +75,7 @@ CERASTES_PURE constexpr bool contract_value_below(std::size_t j, const T* a, con
 
 // After a swap of a and b (the arrays are old_a and old_b on entry): a[j] is old_b[j] and b[j] is old_a[j] for every
 // j < N.
-template <class T, std::size_t N>
+template <typename T, std::size_t N>
 CERASTES_PURE constexpr bool contract_swapped_at(std::size_t j, const T* a, const T* b, const T* old_a,
                                                  const T* old_b) noexcept
 {

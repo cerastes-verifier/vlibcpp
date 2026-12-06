@@ -50,15 +50,15 @@ Each component of the standard library is a header `<vlibcpp/<component>.hpp>`, 
 namespace vstd {
 
 // <vlibcpp/array.hpp>
-template <class T, std::size_t N> struct array;           // the counterpart of std::array
-template <class T, std::size_t N> constexpr array<std::remove_cv_t<T>, N> to_array(T (&a)[N]);
-template <std::size_t I, class T, std::size_t N> constexpr T& get(array<T, N>& a) noexcept;
+template <typename T, std::size_t N> struct array;           // the counterpart of std::array
+template <typename T, std::size_t N> constexpr array<std::remove_cv_t<T>, N> to_array(T (&a)[N]);
+template <std::size_t I, typename T, std::size_t N> constexpr T& get(array<T, N>& a) noexcept;
 // and the other overloads, == and <=>, and swap
 
 // <vlibcpp/type_traits.hpp>
-template <class T, T v> struct integral_constant;         // and the whole of <type_traits>, as vstd's own templates
-template <class T> inline constexpr bool is_integral_v = /* ... */;
-template <class T> using remove_cvref_t = /* ... */;
+template <typename T, T v> struct integral_constant;         // and the whole of <type_traits>, as vstd's own templates
+template <typename T> inline constexpr bool is_integral_v = /* ... */;
+template <typename T> using remove_cvref_t = /* ... */;
 
 // Components, as they are added
 

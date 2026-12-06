@@ -38,12 +38,12 @@ static_assert(vstd::is_invocable_r_v<long, decltype(&add), int, int>);
 static_assert(!vstd::is_invocable_v<int>);
 
 // A type that has no common type has no member type, so the alias is not valid, and detection works
-template <class A, class B, class = void>
+template <typename A, typename B, typename = void>
 struct has_common_type : vstd::false_type
 {
 };
 
-template <class A, class B>
+template <typename A, typename B>
 struct has_common_type<A, B, vstd::void_t<vstd::common_type_t<A, B>>> : vstd::true_type
 {
 };

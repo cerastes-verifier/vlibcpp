@@ -74,13 +74,13 @@ struct common_type<vlibcpp_test_user::euro, vlibcpp_test_user::money>
     using type = long;
 };
 
-template <template <class> class TQual, template <class> class UQual>
+template <template <typename> typename TQual, template <typename> typename UQual>
 struct basic_common_reference<vlibcpp_test_user::box_m, vlibcpp_test_user::box_f, TQual, UQual>
 {
     using type = vlibcpp_test_user::box_common;
 };
 
-template <template <class> class TQual, template <class> class UQual>
+template <template <typename> typename TQual, template <typename> typename UQual>
 struct basic_common_reference<vlibcpp_test_user::box_f, vlibcpp_test_user::box_m, TQual, UQual>
 {
     using type = vlibcpp_test_user::box_common;
@@ -93,11 +93,11 @@ namespace {
 using namespace vlibcpp_test::tt;
 using namespace vlibcpp_test_user;
 
-template <template <class...> class C, class... Ts>
+template <template <typename...> typename C, typename... Ts>
 concept has_type_member = requires { typename C<Ts...>::type; };
 
 // vstd::common_type<Ts...> and std::common_type<Ts...> both have no member type, or both have the same one.
-template <class... Ts>
+template <typename... Ts>
 constexpr bool common_type_agrees()
 {
     constexpr bool v {has_type_member<vstd::common_type, Ts...>};
@@ -113,7 +113,7 @@ constexpr bool common_type_agrees()
     }
 }
 
-template <class... Ts>
+template <typename... Ts>
 constexpr bool common_reference_agrees()
 {
     constexpr bool v {has_type_member<vstd::common_reference, Ts...>};
@@ -136,7 +136,7 @@ using triple_types = list<void, int, const int, int&, const int&, int&&, long, c
 VLIBCPP_CHECK_FOR_ALL(pair_types, common_type_agrees<T>() && common_reference_agrees<T>());
 // A function type with cv or ref qualifiers has no common type (no function returns it); libc++ 21 answers the
 // pointer to it, which is no type at all.
-template <class T>
+template <typename T>
 constexpr bool qualified_function {vstd::is_function_v<T> && std::is_same_v<std::add_pointer_t<T>, T>};
 
 VLIBCPP_CHECK_FOR_ALL(all_types, qualified_function<T> ? !has_type_member<vstd::common_type, T>
@@ -197,12 +197,12 @@ static_assert(!has_type_member<vstd::common_type, abstract, int>);
 static_assert(has_type_member<vstd::common_type, int, int, int, int, int, int>);
 
 // SFINAE-friendly use.
-template <class T, class U, class = void>
+template <typename T, typename U, typename = void>
 struct has_common : vstd::false_type
 {
 };
 
-template <class T, class U>
+template <typename T, typename U>
 struct has_common<T, U, vstd::void_t<vstd::common_type_t<T, U>>> : vstd::true_type
 {
 };
@@ -266,10 +266,10 @@ static_assert(std::is_same_v<vstd::common_reference_t<box_m&, box_f&, box_f&>, b
 // basic_common_reference is the customization point: the primary template has no member type.
 
 // The qualifier templates of basic_common_reference and common_reference of a cv-qualified type with itself.
-template <class T>
+template <typename T>
 using same_t = T;
 
-template <class T, class U>
+template <typename T, typename U>
 concept basic_has_type = requires { typename vstd::basic_common_reference<T, U, same_t, same_t>::type; };
 
 static_assert(!basic_has_type<int, long>);

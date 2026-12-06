@@ -101,7 +101,7 @@ struct to_unrelated
 using fn_int_int = int(int);
 using fn_ref = int& (*)();
 
-template <class F, class... A>
+template <typename F, typename... A>
 struct call
 {
 };
@@ -156,11 +156,11 @@ using results = list<void, const void, int, const int, long, double, bool, int&,
 using member_results = list<int, long, void, const int&, int&>;
 #endif
 
-template <template <class...> class C, class... Ts>
+template <template <typename...> typename C, typename... Ts>
 concept has_type_member = requires { typename C<Ts...>::type; };
 
 // vstd and std agree on every invocable trait for F called with A..., and on the result type.
-template <class F, class... A>
+template <typename F, typename... A>
 constexpr bool invoke_agrees(call<F, A...>)
 {
     constexpr bool both_have {has_type_member<vstd::invoke_result, F, A...> &&
@@ -181,7 +181,7 @@ constexpr bool invoke_agrees(call<F, A...>)
     return result;
 }
 
-template <class R, class F, class... A>
+template <typename R, typename F, typename... A>
 constexpr bool invoke_r_agrees(call<F, A...>)
 {
     return vstd::is_invocable_r_v<R, F, A...> == std::is_invocable_r_v<R, F, A...> &&
@@ -374,7 +374,7 @@ static_assert(std::is_base_of_v<vstd::true_type, vstd::is_nothrow_invocable<void
 static_assert(std::is_base_of_v<vstd::false_type, vstd::is_nothrow_invocable_r<void, void (*)()>>);
 
 // SFINAE-friendly: no member type of a call that is not valid.
-template <class F, class... A>
+template <typename F, typename... A>
 concept has_invoke_result = requires { typename vstd::invoke_result<F, A...>::type; };
 
 static_assert(has_invoke_result<int (*)(int), int>);

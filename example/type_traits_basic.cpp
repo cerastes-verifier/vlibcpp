@@ -28,7 +28,7 @@ static_assert(vstd::rank_v<int[2][3]> == 2U);
 static_assert(vstd::extent_v<int[2][3], 1> == 3U);
 
 // A constrained function template
-template <class T>
+template <typename T>
     requires vstd::is_arithmetic_v<T>
 constexpr T twice(T v)
 {
@@ -36,7 +36,7 @@ constexpr T twice(T v)
 }
 
 // if constexpr chooses on a trait
-template <class T>
+template <typename T>
 constexpr const char* describe()
 {
     if constexpr (vstd::is_pointer_v<T>)
@@ -62,7 +62,7 @@ constexpr const char* describe()
 }
 
 // The logical traits short-circuit, and enable_if selects an overload
-template <class T>
+template <typename T>
 vstd::enable_if_t<vstd::conjunction_v<vstd::is_integral<T>, vstd::negation<vstd::is_same<T, bool>>>, int> to_int(T v)
 {
     return static_cast<int>(v);

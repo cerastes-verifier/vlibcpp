@@ -28,10 +28,10 @@ struct sample
     int m;
 };
 
-template <class T, class U, template <class> class TQual, template <class> class UQual>
+template <typename T, typename U, template <typename> typename TQual, template <typename> typename UQual>
 using basic_common_reference_named = vstd::basic_common_reference<T, U, TQual, UQual>;
 
-template <class T>
+template <typename T>
 using identity_qual = T;
 
 // A bool trait on int: the class template, the variable template, and the type of the variable.

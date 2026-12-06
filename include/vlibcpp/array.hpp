@@ -23,7 +23,7 @@
 
 namespace vstd {
 
-template <class T, std::size_t N>
+template <typename T, std::size_t N>
 struct array
 {
     using value_type = T;
@@ -244,7 +244,7 @@ struct array_no_elements
 // The array of no elements has no element, so `vstd::array<T, 0> a {};` is valid for any T.  Its one member is of an
 // empty aggregate type, so that `{{}}` and `= {{}}` are valid too, as with the standard libraries: generic code writes
 // `array<T, sizeof...(xs)> {{xs...}}`, which is `{{}}` for an empty pack.
-template <class T>
+template <typename T>
 struct array<T, 0>
 {
     using value_type = T;
@@ -427,7 +427,7 @@ struct array<T, 0>
 namespace detail {
 
 // The type of the deduction guide: every initializer must have the type of the first.
-template <class T, class... U>
+template <typename T, typename... U>
 struct array_deduction
 {
     static_assert((std::is_same_v<T, U> && ...), "vstd::array: deduction needs every initializer to have the same type");
@@ -437,7 +437,7 @@ struct array_deduction
 
 } // namespace detail
 
-template <class T, class... U>
+template <typename T, typename... U>
 array(T, U...) -> array<typename detail::array_deduction<T, U...>::type, 1U + sizeof...(U)>;
 
 // The comparison of the elements with == is the user's, as in a standard library header: -Wfloat-equal is not reported
@@ -448,7 +448,7 @@ array(T, U...) -> array<typename detail::array_deduction<T, U...>::type, 1U + si
 #  pragma GCC diagnostic ignored "-Wfloat-equal"
 #endif
 
-template <class T, std::size_t N>
+template <typename T, std::size_t N>
 constexpr bool operator==(const array<T, N>& x, const array<T, N>& y)
     CERASTES_ENSURES(r, !r || cerastes_forall(detail::contract_equal_at<T, T, N>, x.elems_, y.elems_))
 {
@@ -471,14 +471,14 @@ constexpr bool operator==(const array<T, N>& x, const array<T, N>& y)
 #  pragma GCC diagnostic pop
 #endif
 
-template <class T>
+template <typename T>
 constexpr bool operator==(const array<T, 0>&, const array<T, 0>&)
     CERASTES_ENSURES(r, r)
 {
     return true;
 }
 
-template <class T, std::size_t N>
+template <typename T, std::size_t N>
 constexpr detail::synth_three_way_result<T> operator<=>(const array<T, N>& x, const array<T, N>& y)
     CERASTES_ENSURES(r, !(r == std::strong_ordering::equal) ||
                         cerastes_forall(detail::contract_equal_at<T, T, N>, x.elems_, y.elems_))
@@ -500,14 +500,14 @@ constexpr detail::synth_three_way_result<T> operator<=>(const array<T, N>& x, co
     return static_cast<result_type>(std::strong_ordering::equal);
 }
 
-template <class T>
+template <typename T>
 constexpr detail::synth_three_way_result<T> operator<=>(const array<T, 0>&, const array<T, 0>&)
     CERASTES_ENSURES(r, r == std::strong_ordering::equal)
 {
     return static_cast<detail::synth_three_way_result<T>>(std::strong_ordering::equal);
 }
 
-template <class T, std::size_t N>
+template <typename T, std::size_t N>
 constexpr void swap(array<T, N>& x, array<T, N>& y) noexcept(noexcept(x.swap(y)))
     CERASTES_ENSURES(cerastes_forall(detail::contract_swapped_at<T, N>, x.elems_, y.elems_, cerastes_old(x.elems_),
                                      cerastes_old(y.elems_)))
@@ -516,21 +516,21 @@ constexpr void swap(array<T, N>& x, array<T, N>& y) noexcept(noexcept(x.swap(y))
     x.swap(y);
 }
 
-template <class T>
+template <typename T>
 constexpr void swap(array<T, 0>&, array<T, 0>&) noexcept
 {
 }
 
 namespace detail {
 
-template <class T, std::size_t N, std::size_t... I>
+template <typename T, std::size_t N, std::size_t... I>
 constexpr array<std::remove_cv_t<T>, N> to_array_copy(T (&a)[N], std::index_sequence<I...>)
     CERASTES_ENSURES(r, cerastes_forall(detail::contract_equal_at<std::remove_cv_t<T>, T, N>, r.elems_, a))
 {
     return array<std::remove_cv_t<T>, N> {{a[I]...}};
 }
 
-template <class T, std::size_t N, std::size_t... I>
+template <typename T, std::size_t N, std::size_t... I>
 constexpr array<std::remove_cv_t<T>, N> to_array_move(T (&&a)[N], std::index_sequence<I...>)
     CERASTES_ENSURES(r, cerastes_forall(detail::contract_equal_at<std::remove_cv_t<T>, T, N>, r.elems_, cerastes_old(a)))
 {
@@ -539,7 +539,7 @@ constexpr array<std::remove_cv_t<T>, N> to_array_move(T (&&a)[N], std::index_seq
 
 } // namespace detail
 
-template <class T, std::size_t N>
+template <typename T, std::size_t N>
 constexpr array<std::remove_cv_t<T>, N> to_array(T (&a)[N])
     CERASTES_ENSURES(r, cerastes_forall(detail::contract_equal_at<std::remove_cv_t<T>, T, N>, r.elems_, a))
 {
@@ -548,7 +548,7 @@ constexpr array<std::remove_cv_t<T>, N> to_array(T (&a)[N])
     return detail::to_array_copy(a, std::make_index_sequence<N> {});
 }
 
-template <class T, std::size_t N>
+template <typename T, std::size_t N>
 constexpr array<std::remove_cv_t<T>, N> to_array(T (&&a)[N])
     CERASTES_ENSURES(r, cerastes_forall(detail::contract_equal_at<std::remove_cv_t<T>, T, N>, r.elems_, cerastes_old(a)))
 {
@@ -557,7 +557,7 @@ constexpr array<std::remove_cv_t<T>, N> to_array(T (&&a)[N])
     return detail::to_array_move(std::move(a), std::make_index_sequence<N> {});
 }
 
-template <std::size_t I, class T, std::size_t N>
+template <std::size_t I, typename T, std::size_t N>
 constexpr T& get(array<T, N>& a) noexcept
     CERASTES_ENSURES(r, &r == &a.elems_[I])
 {
@@ -565,7 +565,7 @@ constexpr T& get(array<T, N>& a) noexcept
     return a.elems_[I];
 }
 
-template <std::size_t I, class T, std::size_t N>
+template <std::size_t I, typename T, std::size_t N>
 constexpr T&& get(array<T, N>&& a) noexcept
     CERASTES_ENSURES(r, &r == &a.elems_[I])
 {
@@ -573,7 +573,7 @@ constexpr T&& get(array<T, N>&& a) noexcept
     return std::move(a.elems_[I]);
 }
 
-template <std::size_t I, class T, std::size_t N>
+template <std::size_t I, typename T, std::size_t N>
 constexpr const T& get(const array<T, N>& a) noexcept
     CERASTES_ENSURES(r, &r == &a.elems_[I])
 {
@@ -581,7 +581,7 @@ constexpr const T& get(const array<T, N>& a) noexcept
     return a.elems_[I];
 }
 
-template <std::size_t I, class T, std::size_t N>
+template <std::size_t I, typename T, std::size_t N>
 constexpr const T&& get(const array<T, N>&& a) noexcept
     CERASTES_ENSURES(r, &r == &a.elems_[I])
 {
@@ -593,12 +593,12 @@ constexpr const T&& get(const array<T, N>&& a) noexcept
 
 namespace std {
 
-template <class T, size_t N>
+template <typename T, size_t N>
 struct tuple_size<vstd::array<T, N>> : integral_constant<size_t, N>
 {
 };
 
-template <size_t I, class T, size_t N>
+template <size_t I, typename T, size_t N>
 struct tuple_element<I, vstd::array<T, N>>
 {
     static_assert(I < N, "tuple_element of vstd::array: the index is out of range");

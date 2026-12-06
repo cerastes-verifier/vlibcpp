@@ -144,6 +144,9 @@ The owner's Boost libraries' style (as in vlibc, vlibm and cerastes decision 005
   Preprocessor directives inside a function are indented to the code's level, with a blank line around them.
 - Namespaces open on the same line (`namespace vstd {`) and close with `} // namespace vstd`.
 - `*` and `&` belong to the type: `T* p`, `const T& r`; one declarator per declaration.
+- Template type parameters are declared with `typename`, never `class`: `template <typename T>`,
+  `template <typename T, typename = void>`, `template <typename... Ts>`, `[]<typename T>()` (owner, 2026-12-06). This
+  holds in code shown in the docs and the README too.
 - Unsigned literals carry `U` (`1U << 20U`); initialize with braces (`const std::uint64_t lo {a & UINT32_MAX};`), but keep
   parentheses where braces would select an `initializer_list` constructor.
 - `if (`, `for (`, `while (`, `switch (` with a space; none between a function's name and `(`. Lines up to about 120

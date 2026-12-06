@@ -118,23 +118,23 @@ It is not part of the interface.
 |===
 | Function | Description
 
-| `template <class T, std::size_t N> constexpr bool operator==(const array<T, N>& x, const array<T, N>& y)`
+| `template <typename T, std::size_t N> constexpr bool operator==(const array<T, N>& x, const array<T, N>& y)`
 | `true` if every element of `x` is equal to the element of `y` at the same index, compared with `==`
 
-| `template <class T, std::size_t N> constexpr detail::synth_three_way_result<T> operator<=>(const array<T, N>& x, const array<T, N>& y)`
+| `template <typename T, std::size_t N> constexpr detail::synth_three_way_result<T> operator<=>(const array<T, N>& x, const array<T, N>& y)`
 | The lexicographical comparison of the elements, with the synth-three-way of the standard: `<=>` when `T` has it, otherwise `<` (so that `<`, `<=`, `>` and `>=` work)
 
-| `template <class T, std::size_t N> constexpr void swap(array<T, N>& x, array<T, N>& y) noexcept(noexcept(x.swap(y)))`
+| `template <typename T, std::size_t N> constexpr void swap(array<T, N>& x, array<T, N>& y) noexcept(noexcept(x.swap(y)))`
 | `x.swap(y)`; takes part in overload resolution only if `N == 0` or `T` is swappable
 
-| `template <class T, std::size_t N> constexpr array<std::remove_cv_t<T>, N> to_array(T (&a)[N])` +
-`template <class T, std::size_t N> constexpr array<std::remove_cv_t<T>, N> to_array(T (&&a)[N])`
+| `template <typename T, std::size_t N> constexpr array<std::remove_cv_t<T>, N> to_array(T (&a)[N])` +
+`template <typename T, std::size_t N> constexpr array<std::remove_cv_t<T>, N> to_array(T (&&a)[N])`
 | The array of the elements of `a`, copied or moved; ill-formed if `T` is an array type, or is not copy (move) constructible
 
-| `template <std::size_t I, class T, std::size_t N> constexpr T& get(array<T, N>& a) noexcept` +
-`template <std::size_t I, class T, std::size_t N> constexpr T&& get(array<T, N>&& a) noexcept` +
-`template <std::size_t I, class T, std::size_t N> constexpr const T& get(const array<T, N>& a) noexcept` +
-`template <std::size_t I, class T, std::size_t N> constexpr const T&& get(const array<T, N>&& a) noexcept`
+| `template <std::size_t I, typename T, std::size_t N> constexpr T& get(array<T, N>& a) noexcept` +
+`template <std::size_t I, typename T, std::size_t N> constexpr T&& get(array<T, N>&& a) noexcept` +
+`template <std::size_t I, typename T, std::size_t N> constexpr const T& get(const array<T, N>& a) noexcept` +
+`template <std::size_t I, typename T, std::size_t N> constexpr const T&& get(const array<T, N>&& a) noexcept`
 | The element `I`; ill-formed if `I >= N`
 
 |===
@@ -156,7 +156,7 @@ It is not part of the interface.
 [#array_deduction]
 === Deduction Guide
 
-`+template <class T, class... U> array(T, U...) -> array<T, 1 + sizeof...(U)>+` deduces the element type and the size from the initializers, which must all have the type of the first; a program in which they do not is ill-formed.
+`+template <typename T, typename... U> array(T, U...) -> array<T, 1 + sizeof...(U)>+` deduces the element type and the size from the initializers, which must all have the type of the first; a program in which they do not is ill-formed.
 
 [source,c++]
 ----

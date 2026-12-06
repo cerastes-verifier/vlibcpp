@@ -24,18 +24,18 @@ namespace tt {
 
 // Lists of types.
 
-template <class... Ts>
+template <typename... Ts>
 struct list
 {
 };
 
-template <class... As, class... Bs>
+template <typename... As, typename... Bs>
 constexpr list<As..., Bs...> cat2(list<As...>, list<Bs...>)
 {
     return {};
 }
 
-template <class... Ls>
+template <typename... Ls>
 struct cat_impl;
 
 template <>
@@ -44,64 +44,64 @@ struct cat_impl<>
     using type = list<>;
 };
 
-template <class L>
+template <typename L>
 struct cat_impl<L>
 {
     using type = L;
 };
 
-template <class L1, class L2, class... Ls>
+template <typename L1, typename L2, typename... Ls>
 struct cat_impl<L1, L2, Ls...>
 {
     using type = typename cat_impl<decltype(cat2(L1 {}, L2 {})), Ls...>::type;
 };
 
-template <class... Ls>
+template <typename... Ls>
 using cat = typename cat_impl<Ls...>::type;
 
 // T, T& and T&& for each T (a type that cannot be referred to, void, stays alone).
-template <class L>
+template <typename L>
 struct with_refs_impl;
 
-template <class... Ts>
+template <typename... Ts>
 struct with_refs_impl<list<Ts...>>
 {
     using type = list<Ts..., std::add_lvalue_reference_t<Ts>..., std::add_rvalue_reference_t<Ts>...>;
 };
 
-template <class L>
+template <typename L>
 using with_refs = typename with_refs_impl<L>::type;
 
 // T, const T, volatile T and const volatile T for each T.
-template <class L>
+template <typename L>
 struct with_cv_impl;
 
-template <class... Ts>
+template <typename... Ts>
 struct with_cv_impl<list<Ts...>>
 {
     using type = list<Ts..., const Ts..., volatile Ts..., const volatile Ts...>;
 };
 
-template <class L>
+template <typename L>
 using with_cv = typename with_cv_impl<L>::type;
 
-template <class T>
+template <typename T>
 using lref = std::add_lvalue_reference_t<T>;
 
-template <class T>
+template <typename T>
 using rref = std::add_rvalue_reference_t<T>;
 
-template <class T>
+template <typename T>
 using clref = std::add_lvalue_reference_t<const T>;
 
 // Failing a static_assert that names the type: the call of a function that is not constexpr is the diagnostic.
-template <class... Ts>
+template <typename... Ts>
 void failed_for()
 {
     std::abort();
 }
 
-template <class... Ts>
+template <typename... Ts>
 constexpr bool check(bool ok)
 {
     if (!ok)
@@ -112,7 +112,7 @@ constexpr bool check(bool ok)
     return ok;
 }
 
-template <class... Ts, class F>
+template <typename... Ts, typename F>
 constexpr bool all_of(list<Ts...>, F f)
 {
     return (f.template operator()<Ts>() && ...);
@@ -645,23 +645,23 @@ using pair_types =
 
 // A static_assert that EXPR (an expression of T) holds for every T of the list.
 #define VLIBCPP_CHECK_FOR_ALL(LIST, ...)                                                          \
-    static_assert(::vlibcpp_test::tt::all_of(LIST {}, []<class T>() constexpr {                  \
+    static_assert(::vlibcpp_test::tt::all_of(LIST {}, []<typename T>() constexpr {                  \
         return ::vlibcpp_test::tt::check<T>(__VA_ARGS__);                                         \
     }))
 
 // The same for every pair T, U of the two lists.
 #define VLIBCPP_CHECK_FOR_ALL_PAIRS(LIST1, LIST2, ...)                                            \
-    static_assert(::vlibcpp_test::tt::all_of(LIST1 {}, []<class T>() constexpr {                 \
-        return ::vlibcpp_test::tt::all_of(LIST2 {}, []<class U>() constexpr {                    \
+    static_assert(::vlibcpp_test::tt::all_of(LIST1 {}, []<typename T>() constexpr {                 \
+        return ::vlibcpp_test::tt::all_of(LIST2 {}, []<typename U>() constexpr {                    \
             return ::vlibcpp_test::tt::check<T, U>(__VA_ARGS__);                                  \
         });                                                                                       \
     }))
 
 // The same for every triple.
 #define VLIBCPP_CHECK_FOR_ALL_TRIPLES(LIST1, LIST2, LIST3, ...)                                   \
-    static_assert(::vlibcpp_test::tt::all_of(LIST1 {}, []<class T>() constexpr {                 \
-        return ::vlibcpp_test::tt::all_of(LIST2 {}, []<class U>() constexpr {                    \
-            return ::vlibcpp_test::tt::all_of(LIST3 {}, []<class V>() constexpr {                \
+    static_assert(::vlibcpp_test::tt::all_of(LIST1 {}, []<typename T>() constexpr {                 \
+        return ::vlibcpp_test::tt::all_of(LIST2 {}, []<typename U>() constexpr {                    \
+            return ::vlibcpp_test::tt::all_of(LIST3 {}, []<typename V>() constexpr {                \
                 return ::vlibcpp_test::tt::check<T, U, V>(__VA_ARGS__);                           \
             });                                                                                   \
         });                                                                                       \

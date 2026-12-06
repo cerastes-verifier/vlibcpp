@@ -28,7 +28,7 @@ struct point
 };
 
 // An argument that must not be instantiated: instantiating it is an error.
-template <class T>
+template <typename T>
 struct hard_error : vstd::true_type
 {
     static_assert(!std::is_same_v<T, T>, "hard_error was instantiated");
@@ -202,7 +202,7 @@ static_assert(!vstd::disjunction_v<vstd::false_type, vstd::false_type>);
 static_assert(sizeof(vstd::disjunction<vstd::true_type, hard_error<char>>) >= 1U);
 
 // The logical operations compose, as the standard's example does (and a dependent static_assert would fire if not).
-template <class... Ts>
+template <typename... Ts>
 struct all_integral : vstd::conjunction<vstd::is_integral<Ts>...>
 {
 };
@@ -211,7 +211,7 @@ static_assert(all_integral<>::value);
 static_assert(all_integral<int, long, char>::value);
 static_assert(!all_integral<int, double, hard_error<int>>::value);
 
-template <class... Ts>
+template <typename... Ts>
 struct any_pointer : vstd::disjunction<vstd::is_pointer<Ts>...>
 {
 };
@@ -220,7 +220,7 @@ static_assert(!any_pointer<>::value);
 static_assert(any_pointer<int, int*, hard_error<int>>::value);
 
 // conjunction and disjunction as template arguments' constraints.
-template <class T>
+template <typename T>
 requires vstd::conjunction_v<vstd::is_integral<T>, vstd::negation<vstd::is_same<T, bool>>>
 constexpr int classify(T)
 {
