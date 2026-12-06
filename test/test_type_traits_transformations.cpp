@@ -226,7 +226,9 @@ static_assert(std::is_same_v<vstd::unwrap_ref_decay<std::reference_wrapper<int>&
 template <std::size_t Len>
 constexpr std::size_t expected_default_alignment()
 {
-    // The most stringent alignment of the fundamental types no bigger than Len, at most that of max_align_t.
+    // The most stringent alignment of the fundamental types no bigger than Len, at most that of max_align_t. They are
+    // the header's: wchar_t and __int128 too (int128_type is long long where the compiler has no __int128). Without
+    // __int128 this failed for every Len >= 16 on macOS arm64 with GCC, where long double has only double's alignment.
     std::size_t a {1U};
     const auto consider = [&a](std::size_t size, std::size_t alignment)
     {
@@ -244,6 +246,8 @@ constexpr std::size_t expected_default_alignment()
     consider(sizeof(double), alignof(double));
     consider(sizeof(long double), alignof(long double));
     consider(sizeof(void*), alignof(void*));
+    consider(sizeof(wchar_t), alignof(wchar_t));
+    consider(sizeof(int128_type), alignof(int128_type));
     return a;
 }
 
