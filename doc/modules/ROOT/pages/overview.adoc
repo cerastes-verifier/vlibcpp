@@ -20,7 +20,7 @@ The convenience header `<vlibcpp.hpp>` includes every component.
 == Status
 
 vlibcpp is at its start.
-It has its framework (the headers' configuration, the build, the tests and this documentation) and one component, `vstd::array` (xref:array.adoc[]).
+It has its framework (the headers' configuration, the build, the tests and this documentation) and two components, `vstd::array` (xref:array.adoc[]) and the type traits of `<type_traits>` (xref:type_traits.adoc[]).
 Its contracts are type-checked by cerastes's front end but not verified yet: `cerastes verify` does not support templates.
 xref:file_structure.adoc[] lists the headers there are.
 

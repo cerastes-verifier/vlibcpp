@@ -1,0 +1,686 @@
+////
+Part of vlibcpp, under the Apache License v2.0 with LLVM Exceptions or the Boost Software License 1.0.
+SPDX-License-Identifier: BSL-1.0 OR Apache-2.0 WITH LLVM-exception
+////
+
+[#type_traits]
+= Type Traits
+:idprefix: type_traits_
+
+[#type_traits_description]
+== Description
+
+`<vlibcpp/type_traits.hpp>` is the counterpart of `<type_traits>`: the type traits of the pass:[C++] standard ([meta]), for pass:[C++20], pass:[C++23] and pass:[C++26], in the namespace `vstd`.
+All of it is available in pass:[C++20] mode, including the traits that the standard adds in pass:[C++23] and pass:[C++26].
+Each class template has its `_v` variable template or its `_t` alias template, as in the standard.
+No `vstd` trait uses a `std` trait.
+Where the standard's condition is a fact the language can express, the trait is written in the language; where only the compiler can answer, it is a compiler builtin.
+The xref:#type_traits_definitions[How Each Trait Is Defined] section lists which is which.
+
+[source,c++]
+----
+include::example$type_traits_basic.cpp[tag=basic]
+----
+
+Every example on this page is built and run by the tests.
+Include it from `<vlibcpp/type_traits.hpp>`, or from `<vlibcpp.hpp>`.
+
+[#type_traits_synopsis]
+== Synopsis
+
+Every name is in the namespace `vstd`.
+Every name is available from pass:[C++20], including those that the standard adds in pass:[C++23] and pass:[C++26]. pass:[C++20] is vlibcpp's baseline, and newer features may be behind version or feature-test macros; this header chooses to provide its newer traits in pass:[C++20] too, and only the compiler's builtins decide whether a conditional name exists.
+In the tables, the column "Added in" is the standard that adds the name; it does not restrict `vstd`.
+"Macro" is the xref:#type_traits_macros[macro] that is `1` when a conditional name exists.
+A class template `X` is listed with its `X_v` or `X_t`; the pair is provided together.
+The unary traits derive from `bool_constant<...>`, and `rank`, `extent` and `alignment_of` from `integral_constant<std::size_t, ...>`, as [meta.rqmts] requires.
+
+The traits are `vstd`'s own class templates, not aliases of `std`'s: `vstd::true_type` is not `std::true_type`.
+That follows `vstd::array`, and is not yet confirmed by the owner.
+
+[#type_traits_helpers]
+=== Helper Classes
+
+[cols="2,3,1", options="header"]
+|===
+| Name | Description | Added in
+
+| `integral_constant<T, v>`
+| `value`, `value_type`, `type`, `operator value_type()`, `operator()()`
+| 20
+
+| `bool_constant<b>`, `true_type`, `false_type`
+| `integral_constant<bool, b>`, `bool_constant<true>`, `bool_constant<false>`
+| 20
+
+|===
+
+[#type_traits_primary]
+=== Primary Type Categories
+
+[cols="2,3,1,1", options="header"]
+|===
+| Name | `value` is `true` if `T` is | Added in | Macro
+
+| `is_void`, `is_null_pointer`, `is_integral`, `is_floating_point`
+| cv `void`, `std::nullptr_t`, an integral type, a floating-point type
+| 20
+|
+
+| `is_array`, `is_pointer`, `is_lvalue_reference`, `is_rvalue_reference`
+| an array, a pointer, an lvalue reference, an rvalue reference
+| 20
+|
+
+| `is_member_object_pointer`, `is_member_function_pointer`
+| a pointer to a non-static data member, to a non-static member function
+| 20
+|
+
+| `is_enum`, `is_union`, `is_class`, `is_function`
+| an enumeration, a union, a class (not a union), a function type
+| 20
+|
+
+|===
+
+[#type_traits_composite]
+=== Composite Type Categories
+
+[cols="2,3,1", options="header"]
+|===
+| Name | Description | Added in
+
+| `is_reference`, `is_arithmetic`, `is_fundamental`
+| A reference; an integral or floating-point type; arithmetic, `void` or `std::nullptr_t`
+| 20
+
+| `is_object`, `is_scalar`, `is_compound`, `is_member_pointer`
+| Not a function, a reference or `void`; arithmetic, enumeration, pointer, member pointer or `std::nullptr_t`; not fundamental; a pointer to member
+| 20
+
+|===
+
+[#type_traits_properties]
+=== Type Properties
+
+[cols="3,2,1,1", options="header"]
+|===
+| Name | Description | Added in | Macro
+
+| `is_const`, `is_volatile`
+| cv-qualified
+| 20
+|
+
+| `is_trivial`
+| A trivial type (deprecated in pass:[C++26])
+| 20
+|
+
+| `is_trivially_copyable`, `is_standard_layout`, `is_empty`, `is_polymorphic`, `is_abstract`, `is_final`, `is_aggregate`
+| The property of the class, as the standard defines it
+| 20
+|
+
+| `is_pod`
+| A POD type (deprecated since pass:[C++20])
+| 20
+|
+
+| `is_signed`, `is_unsigned`
+| An arithmetic type with `T(-1) < T(0)`, with `T(0) < T(-1)`
+| 20
+|
+
+| `is_bounded_array`, `is_unbounded_array`
+| An array of known, of unknown bound
+| 20
+|
+
+| `is_scoped_enum`
+| A scoped enumeration
+| 23
+|
+
+| `is_implicit_lifetime`
+| An implicit-lifetime type
+| 23
+| `VLIBCPP_HAS_IS_IMPLICIT_LIFETIME`
+
+| `has_virtual_destructor`, `has_unique_object_representations`
+| The property of the type
+| 20
+|
+
+|===
+
+[#type_traits_operations]
+=== Supported Operations
+
+[cols="3,2,1,1", options="header"]
+|===
+| Name | Description | Added in | Macro
+
+| `is_constructible<T, Args...>`, `is_trivially_constructible<T, Args...>`, `is_nothrow_constructible<T, Args...>`
+| `T` is constructible from `Args...` (and the construction is trivial, does not throw)
+| 20
+|
+
+| `is_default_constructible`, `is_copy_constructible`, `is_move_constructible`, and their `is_trivially_` and `is_nothrow_` forms
+| The same, from no argument, from `const T&`, from `T&&`
+| 20
+|
+
+| `is_assignable<T, U>`, `is_trivially_assignable<T, U>`, `is_nothrow_assignable<T, U>`
+| `declval<T>() = declval<U>()` is well-formed (and trivial, does not throw)
+| 20
+|
+
+| `is_copy_assignable`, `is_move_assignable`, and their `is_trivially_` and `is_nothrow_` forms
+| The same, with `const T&` and `T&&`
+| 20
+|
+
+| `is_destructible`, `is_trivially_destructible`, `is_nothrow_destructible`
+| Destructible (trivially, without throwing)
+| 20
+|
+
+| `is_swappable_with<T, U>`, `is_swappable<T>`, `is_nothrow_swappable_with<T, U>`, `is_nothrow_swappable<T>`
+| `swap` called in the context of [swappable.requirements] is well-formed (and does not throw)
+| 20
+|
+
+| `reference_constructs_from_temporary<T, U>`, `reference_converts_from_temporary<T, U>`
+| A reference `T` bound to a temporary created from `U` by direct initialization, by copy initialization
+| 23
+| `VLIBCPP_HAS_REFERENCE_FROM_TEMPORARY`
+
+|===
+
+[#type_traits_queries]
+=== Type Property Queries
+
+[cols="2,3,1", options="header"]
+|===
+| Name | Description | Added in
+
+| `alignment_of<T>`, `rank<T>`, `extent<T, I>`
+| `alignof(T)`; the number of dimensions of an array type; the bound of its dimension `I`
+| 20
+
+|===
+
+[#type_traits_relations]
+=== Type Relations
+
+[cols="3,2,1,1", options="header"]
+|===
+| Name | Description | Added in | Macro
+
+| `is_same<T, U>`, `is_base_of<Base, Derived>`
+| The same type; `Base` is a base class of `Derived` or the same class
+| 20
+|
+
+| `is_convertible<From, To>`, `is_nothrow_convertible<From, To>`
+| `From` converts implicitly to `To` (without throwing)
+| 20
+|
+
+| `is_invocable<F, Args...>`, `is_invocable_r<R, F, Args...>`, `is_nothrow_invocable<F, Args...>`, `is_nothrow_invocable_r<R, F, Args...>`
+| INVOKE of [func.require] is well-formed (with a result convertible to `R`, without throwing)
+| 20
+|
+
+| `is_layout_compatible<T, U>`
+| `T` and `U` are layout-compatible
+| 20
+| `VLIBCPP_HAS_IS_LAYOUT_COMPATIBLE`
+
+| `is_pointer_interconvertible_base_of<Base, Derived>`
+| `Base` is pointer-interconvertible with `Derived`
+| 20
+| `VLIBCPP_HAS_IS_POINTER_INTERCONVERTIBLE_BASE_OF`
+
+| `is_virtual_base_of<Base, Derived>`
+| `Base` is a virtual base class of `Derived`
+| 26
+| `VLIBCPP_HAS_IS_VIRTUAL_BASE_OF`
+
+|===
+
+[#type_traits_transformations]
+=== Transformations
+
+[cols="3,2,1", options="header"]
+|===
+| Name | Description | Added in
+
+| `remove_const`, `remove_volatile`, `remove_cv`, `add_const`, `add_volatile`, `add_cv`
+| Removes or adds the cv-qualifiers
+| 20
+
+| `remove_reference`, `add_lvalue_reference`, `add_rvalue_reference`
+| Removes or adds a reference
+| 20
+
+| `make_signed`, `make_unsigned`
+| The signed or unsigned type of the same size, with the cv-qualifiers of `T`
+| 20
+
+| `remove_extent`, `remove_all_extents`
+| Removes the first, every array dimension
+| 20
+
+| `remove_pointer`, `add_pointer`
+| Removes or adds a pointer
+| 20
+
+| `type_identity`, `remove_cvref`, `decay`, `unwrap_reference`, `unwrap_ref_decay`
+| `T`; without reference and cv; the type of passing by value; the referenced type of a `std::reference_wrapper`; `unwrap_reference` of `decay`
+| 20
+
+| `enable_if`, `conditional`, `void_t`
+| `T` if the condition holds; one of two types; `void`
+| 20
+
+| `common_type`, `basic_common_reference`, `common_reference`
+| The type that all of the types convert to; the type that all of the references bind to
+| 20
+
+| `underlying_type`
+| The underlying type of an enumeration
+| 20
+
+| `invoke_result`
+| The type of INVOKE
+| 20
+
+| `aligned_storage`, `aligned_union`
+| Storage of a given size and alignment (deprecated since pass:[C++23])
+| 20
+
+|===
+
+[#type_traits_logical]
+=== Logical Operator Traits
+
+`conjunction`, `disjunction` and `negation`, with their `_v`, in pass:[C++20].
+`conjunction` and `disjunction` short-circuit: they instantiate no `B::value` after the one that decides the result.
+Their result is derived from the first or the last of the argument types, not from a `bool_constant`.
+
+[#type_traits_constant_evaluation]
+=== Constant Evaluation Context
+
+[cols="3,2,1,1", options="header"]
+|===
+| Name | Description | Added in | Macro
+
+| `constexpr bool is_constant_evaluated() noexcept`
+| `true` in a constant-evaluated context
+| 20
+|
+
+| `consteval bool is_within_lifetime(const T* p) noexcept`
+| `true` if `p` points to an object within its lifetime
+| 26
+| `VLIBCPP_HAS_IS_WITHIN_LIFETIME`
+
+|===
+
+[#type_traits_member_relationships]
+=== Member Relationships
+
+[cols="3,2,1,1", options="header"]
+|===
+| Name | Description | Added in | Macro
+
+| `is_pointer_interconvertible_with_class(M S::* m) noexcept`
+| `m` points to the initial member of the standard-layout `S`
+| 20
+| `VLIBCPP_HAS_IS_POINTER_INTERCONVERTIBLE_WITH_CLASS`
+
+| `is_corresponding_member(M1 S1::* m1, M2 S2::* m2) noexcept`
+| `m1` and `m2` are corresponding members of the common initial sequence of `S1` and `S2`
+| 20
+| `VLIBCPP_HAS_IS_CORRESPONDING_MEMBER`
+
+|===
+
+[#type_traits_common]
+=== Common Types and Invocation
+
+[source,c++]
+----
+include::example$type_traits_common.cpp[tag=common]
+----
+
+[#type_traits_definitions]
+== How Each Trait Is Defined
+
+A trait is written in the language (L) when the standard's condition is a structural fact about the type (which type it is, its cv-qualifiers, references, pointers, arrays, function types, membership of a fixed list), a formula over other traits, or the validity of an expression that the language can test exactly (INVOKE, `swap`, the conditional expression of `common_type`).
+It is a compiler builtin (B) only where the compiler alone can answer: class, union and enumeration, the properties of a class definition, constructibility, assignability and destructibility, bases, conversions, layout and lifetime.
+So a tool that reads type traits has to model the B rows as builtins, and may treat the L rows as ordinary templates.
+
+[cols="3,1,3", options="header"]
+|===
+| Trait | L or B | Definition
+
+| `integral_constant`, `bool_constant`, `true_type`, `false_type`
+| L
+|
+
+| `is_void`, `is_null_pointer`
+| L
+| `remove_cv_t<T>` is `void`, `decltype(nullptr)`
+
+| `is_integral`
+| L
+| `remove_cv_t<T>` is in a list: `bool`, `char`, `signed char`, `unsigned char`, `wchar_t`, `char8_t`, `char16_t`, `char32_t`, `short`, `int`, `long`, `long long` and the unsigned forms; and `__int128` and `unsigned __int128` when `__SIZEOF_INT128__` is defined
+
+| `is_floating_point`
+| L
+| `float`, `double`, `long double`; in pass:[C++23] and later also the extended floating-point types that the implementation declares in `<stdfloat>` (`std::float16_t`, `float32_t`, `float64_t`, `float128_t`, `bfloat16_t`, each under its `+__STDCPP_FLOAT16_T__+` ... `+__STDCPP_BFLOAT16_T__+` macro); nothing else
+
+| `is_array`, `is_pointer`, `is_lvalue_reference`, `is_rvalue_reference`, `is_member_object_pointer`, `is_member_function_pointer`
+| L
+| Partial specializations, with the cv-qualified forms where the standard says so
+
+| `is_function`
+| L
+| `!is_const_v<const T> && !is_reference_v<T>`
+
+| `is_enum`, `is_union`, `is_class`
+| B
+| `+__is_enum+`, `+__is_union+`, `+__is_class+`
+
+| The composite categories
+| L
+| The standard's formulas (`is_object` is "not a function, not a reference, not `void`")
+
+| `is_const`, `is_volatile`, `is_bounded_array`, `is_unbounded_array`
+| L
+|
+
+| `is_signed`, `is_unsigned`
+| L
+| `is_arithmetic_v<T> && static_cast<T>(-1) < static_cast<T>(0)` (and `static_cast<T>(0) < static_cast<T>(-1)`)
+
+| `is_scoped_enum`
+| L
+| `is_enum_v<T> && !is_convertible_v<T, underlying_type_t<T>>`, with `underlying_type` formed only for an enumeration
+
+| `is_trivial`, `is_trivially_copyable`, `is_standard_layout`, `is_pod`, `is_empty`, `is_polymorphic`, `is_abstract`, `is_final`, `is_aggregate`, `has_virtual_destructor`, `has_unique_object_representations`
+| B
+| The builtin of the same name: `+__is_trivial+`, ..., `+__has_virtual_destructor+`, `+__has_unique_object_representations+`
+
+| `is_constructible`, `is_trivially_constructible`, `is_nothrow_constructible`
+| B
+|
+
+| `is_default_constructible`, `is_copy_constructible`, `is_move_constructible`, and their `is_trivially_` and `is_nothrow_` forms
+| L
+| The standard's formulas over the three above (copy: `add_lvalue_reference_t<const T>`, move: `add_rvalue_reference_t<T>`), so a type that cannot be referenced gives `false`
+
+| `is_assignable`, `is_trivially_assignable`, `is_nothrow_assignable`
+| B
+|
+
+| `is_copy_assignable`, `is_move_assignable`, and their `is_trivially_` and `is_nothrow_` forms
+| L
+| The standard's formulas over the three above
+
+| `is_destructible`, `is_trivially_destructible`, `is_nothrow_destructible`
+| B
+| `+__is_destructible+`, `+__is_trivially_destructible+`, `+__is_nothrow_destructible+`
+
+| `is_swappable_with`, `is_swappable`, `is_nothrow_swappable_with`, `is_nothrow_swappable`
+| L
+| An unqualified `swap` call with `using std::swap;`, in a `detail` namespace that declares no other `swap`, as [swappable.requirements] defines the context; so `vstd::swap` of `vstd::array` is found by argument-dependent lookup only
+
+| `is_implicit_lifetime`
+| B
+| `+__builtin_is_implicit_lifetime+` (conditional)
+
+| `reference_constructs_from_temporary`, `reference_converts_from_temporary`
+| B
+| `+__reference_constructs_from_temporary+`, `+__reference_converts_from_temporary+` (conditional)
+
+| `alignment_of`, `rank`, `extent`
+| L
+|
+
+| `is_same`
+| L
+| A partial specialization
+
+| `is_base_of`
+| B
+| `+__is_base_of+`
+
+| `is_virtual_base_of`
+| B
+| `+__builtin_is_virtual_base_of+` (conditional)
+
+| `is_convertible`, `is_nothrow_convertible`
+| B
+| `+__is_convertible+`, `+__is_nothrow_convertible+`
+
+| `is_layout_compatible`, `is_pointer_interconvertible_base_of`
+| B
+| `+__is_layout_compatible+`, `+__is_pointer_interconvertible_base_of+` (conditional)
+
+| `is_invocable`, `is_invocable_r`, `is_nothrow_invocable`, `is_nothrow_invocable_r`, `invoke_result`
+| L
+| INVOKE of [func.require], with the `std::reference_wrapper` cases of pointers to members; the `_r` forms are false when `R` is a reference that would bind to a temporary (P2255), in every standard, where the compiler has `+__reference_converts_from_temporary+`
+
+| The cv, reference, pointer and extent transformations, `type_identity`, `remove_cvref`, `decay`, `enable_if`, `conditional`, `void_t`, `unwrap_reference`, `unwrap_ref_decay`
+| L
+|
+
+| `make_signed`, `make_unsigned`
+| L
+| As [meta.trans.sign]: a signed or unsigned integer type maps to its counterpart; another integral or enumeration type maps by `sizeof` to the standard integer type of the smallest rank (or `__int128`) of that size; the cv-qualifiers are kept
+
+| `underlying_type`
+| B
+| `+__underlying_type+`; there is no member `type` unless `T` is an enumeration
+
+| `common_type`
+| L
+| The algorithm of [meta.trans.other]: decay, the specializations of `vstd::common_type`, the conditional expression, and `COND-RES(CREF(D1), CREF(D2))`; n-ary, with no member `type` when there is no common type
+
+| `basic_common_reference`, `common_reference`
+| L
+| [meta.trans.other], with the rule of P2655 (applied in every standard, as GCC 16 and pass:[libc++] 21 do)
+
+| `aligned_storage`, `aligned_union`
+| L
+| A union or structure with `alignas`
+
+| `conjunction`, `disjunction`, `negation`
+| L
+|
+
+| `is_constant_evaluated`
+| B
+| `+__builtin_is_constant_evaluated()+`
+
+| `is_within_lifetime`
+| B
+| `+__builtin_is_within_lifetime+` (conditional)
+
+| `is_pointer_interconvertible_with_class`, `is_corresponding_member`
+| B
+| `+__builtin_is_pointer_interconvertible_with_class+`, `+__builtin_is_corresponding_member+` (conditional)
+
+|===
+
+[#type_traits_builtin_availability]
+=== Builtin Availability
+
+Measured with `+__has_builtin+` on GCC 16, Clang 21 (with pass:[libc++] 21) and cerastes's front end:
+every builtin above is present in all three, except
+
+* `+__builtin_is_within_lifetime+`, which GCC 16 lacks; the front end has it but cannot use it (its parameter is `void*` and it is never a constant expression), so the header does not use it there, and
+* `+__builtin_is_pointer_interconvertible_with_class+` and `+__builtin_is_corresponding_member+`, which only GCC has.
+
+Apple Clang on macOS is not measured.
+The builtins that are not marked "conditional" are required: if the header does not find one with `+__has_builtin+`, it stops with `#error "vlibcpp: <vlibcpp/type_traits.hpp> needs the compiler builtin ..."`, naming it.
+
+[#type_traits_macros]
+== Macros
+
+The header defines each of these as `0` or `1` always, so `#if VLIBCPP_HAS_X` is clean under `-Wundef`.
+The facility exists if and only if its macro is `1`.
+The Linux CI compilers give:
+
+[cols="3,2,1,1", options="header"]
+|===
+| Macro | The facility needs | GCC 16 | Clang 21
+
+| `VLIBCPP_HAS_IS_LAYOUT_COMPATIBLE`
+| `+__is_layout_compatible+`
+| 1
+| 1
+
+| `VLIBCPP_HAS_IS_POINTER_INTERCONVERTIBLE_BASE_OF`
+| `+__is_pointer_interconvertible_base_of+`
+| 1
+| 1
+
+| `VLIBCPP_HAS_IS_POINTER_INTERCONVERTIBLE_WITH_CLASS`
+| `+__builtin_is_pointer_interconvertible_with_class+`
+| 1
+| 0
+
+| `VLIBCPP_HAS_IS_CORRESPONDING_MEMBER`
+| `+__builtin_is_corresponding_member+`
+| 1
+| 0
+
+| `VLIBCPP_HAS_IS_IMPLICIT_LIFETIME`
+| `+__builtin_is_implicit_lifetime+`
+| 1
+| 1
+
+| `VLIBCPP_HAS_REFERENCE_FROM_TEMPORARY`
+| both `+__reference_constructs_from_temporary+` and `+__reference_converts_from_temporary+`
+| 1
+| 1
+
+| `VLIBCPP_HAS_IS_VIRTUAL_BASE_OF`
+| `+__builtin_is_virtual_base_of+`
+| 1
+| 1
+
+| `VLIBCPP_HAS_IS_WITHIN_LIFETIME`
+| `+__builtin_is_within_lifetime+`, and not cerastes's front end
+| 0
+| 1
+
+|===
+
+The values are the same in every mode, pass:[C++20], pass:[C++23] and pass:[C++26].
+Under cerastes's front end `VLIBCPP_HAS_IS_WITHIN_LIFETIME` is `0`: its `+__builtin_is_within_lifetime+` takes a `void*` (a pointer to const is refused) and is never a constant expression (measured), so it cannot define the trait.
+
+These values were observed with these compilers on Linux x86-64, not a promise of the header's output on another compiler version.
+macOS's Apple Clang is not measured.
+
+[#type_traits_contracts]
+== Contracts
+
+Only functions carry contracts, so most of the header, which is class templates, has none, and few of its functions have one.
+`r` is the result of the function.
+
+[cols="2,3", options="header"]
+|===
+| Function | Ensures
+
+| `integral_constant::operator()()`
+| `r` is `value`
+
+| `is_pointer_interconvertible_with_class(m)`
+| If `r` is `true`, `is_standard_layout_v<S>`, `is_object_v<M>` and `m` is not null
+
+| `is_corresponding_member(m1, m2)`
+| If `r` is `true`, `is_standard_layout_v<S1>`, `is_standard_layout_v<S2>`, `is_object_v<M1>`, `is_object_v<M2>`, and neither `m1` nor `m2` is null
+
+|===
+
+These functions carry no contract:
+
+* `integral_constant::operator value_type()`: cerastes's front end cannot name the result of a conversion function.
+
+`is_constant_evaluated()` carries no contract: its result depends on the context of the evaluation, `true` in constant evaluation and `false` at run time, which a contract cannot name (`ensures(r, !r)` would be false in constant evaluation).
+`is_within_lifetime` carries none either: it is evaluated only at compile time, and cerastes verifies the behaviour at run time.
+
+[#type_traits_contracts_how]
+=== How the contracts are stated
+
+* Values are compared through `detail::contract_equal`, as on the xref:array.adoc#array_contracts[array page], never with a bare `==`: the front end type-checks the contract for every instance of `integral_constant`, including one whose `T` is a class type without `==` (pass:[C++20] allows class types as non-type template parameters).
+* The postconditions of `is_pointer_interconvertible_with_class` and `is_corresponding_member` state one direction only, from the Returns of [meta.member], with `vstd` traits.
+* `value` is declared before the member functions of `integral_constant`, because a contract names only members declared before it.
+
+[#type_traits_contracts_status]
+=== Status
+
+The contracts are placed and type-checked by cerastes's front end: `scripts/check_contracts.sh` runs it over the tests and the examples.
+It runs as pass:[C++20] unless `VLIBCPP_CONTRACTS_STD` is `c++23` or `c++26`; the traits that only a later standard has are type-checked only that way.
+They are not verified: `cerastes verify` does not support templates, and rejects a program that includes `<vlibcpp/type_traits.hpp>` (or `<vlibcpp.hpp>`), reporting each template as `cerastes-unsupported_declaration` and exiting with status 2.
+With an ordinary compiler the contracts expand to nothing.
+
+cerastes's front end does not have `+__builtin_is_pointer_interconvertible_with_class+` or `+__builtin_is_corresponding_member+`, so it never sees `is_pointer_interconvertible_with_class` and `is_corresponding_member` (their macros are `0` there), and their contracts are never type-checked.
+Also, `is_within_lifetime` is not seen by GCC 16, which lacks its builtin.
+
+[#type_traits_omitted]
+== Deprecated and Omitted Names
+
+Deprecated, and marked `[[deprecated]]` when the standard deprecates them:
+
+* `is_pod` and `is_pod_v`: pass:[C++20] deprecates them, so always.
+* `aligned_storage`, `aligned_storage_t`, `aligned_union` and `aligned_union_t`: deprecated in pass:[C++23], so when the language mode is pass:[C++23] or later.
+* `is_trivial` and `is_trivial_v`: deprecated in pass:[C++26], so only in pass:[C++26] mode.
+
+The deprecations, and the `<stdfloat>` types (which exist only in pass:[C++23] and later), are the one thing that depends on the language mode.
+The header names no deprecated entity inside itself, so none of them fires a deprecation warning in the header.
+
+Omitted:
+
+[cols="2,3", options="header"]
+|===
+| Name | Reason
+
+| `is_reflection`, `is_consteval_only`
+| The reflection traits of pass:[C++26]. Only GCC 16 with `-freflection` has `std::meta::info`, and no CI compiler enables it, so `vstd` does not classify it.
+
+| `is_trivially_relocatable`, `is_nothrow_relocatable`, `is_replaceable`, `trivially_relocate`
+| Neither GCC 16's pass:[libstdc++] nor pass:[libc++] 21 has them.
+
+| `result_of`, `is_literal_type`
+| Removed in pass:[C++20]. pass:[libstdc++] still declares them; `vstd` does not.
+
+| `constant_wrapper`, `cw`
+| Not part of `<type_traits>` in the current draft: they are declared in `<utility>` ([utility.syn]). GCC 16's pass:[libstdc++] declares its older form in `<type_traits>`. vlibcpp has no `<utility>` component yet.
+
+|===
+
+[#type_traits_differences]
+== Choices and Differences from <type_traits>
+
+* The traits are distinct from `std`'s: `vstd::true_type` is not `std::true_type`, and `vstd::is_same_v<vstd::true_type, std::true_type>` is `false`. That follows `vstd::array` and is not yet confirmed by the owner.
+* `vstd::common_type` and `vstd::common_reference` see only specializations of `vstd::common_type` and `vstd::basic_common_reference`, not `std`'s.
+So `std::common_type`'s specialization for `std::chrono::duration`, and the pass:[C++23] `std::basic_common_reference` specializations for `std::pair`, `std::tuple` and `std::reference_wrapper`, do not apply to `vstd`'s.
+* The integral types include `__int128` and `unsigned __int128` when `+__SIZEOF_INT128__+` is defined.
+The floating-point types are the standard's: `+__float128+`, and `+_Float16+` outside the `+__STDCPP_*+` types of pass:[C++23], are not floating-point types in `vstd`, whatever pass:[libstdc++] says (it says `+__float128+` is one in every mode; pass:[libc++] says neither is).
+* `is_invocable_r` and `is_nothrow_invocable_r` apply P2255 in every standard (false when `R` is a reference that would bind to a temporary), as pass:[libstdc++] does.
+pass:[libc++] 21 does not, so `vstd` and `std` differ under Clang: `vstd::is_invocable_r_v<const int&, int (*)(int), int>` is `false`, and `std`'s is `true`.
+* On GCC in pass:[C++23] and later, `std::float16_t`, `float32_t`, `float64_t`, `float128_t` and `bfloat16_t` are floating-point types as the compiler predefines their macros; Clang with pass:[libc++] has no `<stdfloat>`, so none is.
+* The header includes `<cstddef>`, `<utility>` and `<functional>` (for `std::swap`, `std::reference_wrapper` and `std::invoke`), and `<stdfloat>` where it exists.
+* The default alignment of `aligned_storage` is the largest alignment of a fundamental type whose size is at most `Len`, capped at `alignof(std::max_align_t)`. This is vlibcpp's choice.
+* The conditional facilities, and the macros that tell whether they exist, are listed in xref:#type_traits_macros[Macros].
+* The omitted names are in xref:#type_traits_omitted[Deprecated and Omitted Names].
+* `is_constant_evaluated` and `is_within_lifetime` have no contract; the contracts of the two functions that only GCC supports are never type-checked by cerastes's front end.
+* `make_signed` and `make_unsigned` of a type that is not integral or an enumeration, or that is `bool`, fail a `static_assert` with the message `vstd::make_signed: the type is not an integral or enumeration type other than bool` (and `vstd::make_unsigned: ...`).

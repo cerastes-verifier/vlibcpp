@@ -165,6 +165,28 @@ vlibcpp_add_compile_fail_test(array_to_array_not_copyable_fail compile_tests/arr
 vlibcpp_add_compile_fail_test(array_to_array_not_movable_fail compile_tests/array_to_array_not_movable_fail.cpp 20
                               "vstd::to_array: the element type is not move constructible")
 
+# vstd::make_signed and make_unsigned: the Mandates (not an integral or enumeration type, or cv bool).
+foreach(test IN ITEMS make_signed_bool make_signed_const_bool make_signed_float make_signed_pointer make_signed_class
+                      make_unsigned_bool make_unsigned_float make_unsigned_pointer make_unsigned_reference)
+    string(REGEX MATCH "^make_(un)?signed" trait "${test}")
+    vlibcpp_add_compile_fail_test(type_traits_${test}_fail compile_tests/type_traits_${test}_fail.cpp 20
+                                  "vstd::${trait}: the type is not an integral or enumeration type other than bool")
+endforeach()
+
+# The deprecated traits, each in the first standard that deprecates it (the source makes the warning an error).
+vlibcpp_add_compile_fail_test(type_traits_is_pod_deprecated_fail compile_tests/type_traits_is_pod_deprecated_fail.cpp 20
+                              "vstd::is_pod_v is deprecated in C\\+\\+20")
+if("cxx_std_23" IN_LIST CMAKE_CXX_COMPILE_FEATURES)
+    vlibcpp_add_compile_fail_test(type_traits_aligned_storage_deprecated_fail
+                                  compile_tests/type_traits_aligned_storage_deprecated_fail.cpp 23
+                                  "vstd::aligned_storage_t is deprecated in C\\+\\+23")
+endif()
+if("cxx_std_26" IN_LIST CMAKE_CXX_COMPILE_FEATURES)
+    vlibcpp_add_compile_fail_test(type_traits_is_trivial_deprecated_fail
+                                  compile_tests/type_traits_is_trivial_deprecated_fail.cpp 26
+                                  "vstd::is_trivial_v is deprecated in C\\+\\+26")
+endif()
+
 # Consumer projects, built with this build's compiler and flags by ctest --build-and-test, and run.
 # cmake_subdir_test adds this source tree with add_subdirectory.
 add_test(NAME cmake_subdir_test

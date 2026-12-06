@@ -15,7 +15,7 @@ SPDX-License-Identifier: BSL-1.0 OR Apache-2.0 WITH LLVM-exception
 | Namespace | Description
 
 | `vstd`
-| The names of every component: `array`, `to_array` and `get` (see xref:array.adoc[]), and the `swap` and comparison operators of `array`
+| The names of every component: `array`, `to_array` and `get` (see xref:array.adoc[]), and the `swap` and comparison operators of `array`; the type traits of `<type_traits>` (see xref:type_traits.adoc[])
 
 |===
 
@@ -42,8 +42,10 @@ Every vlibcpp header defines these macros.
 
 |===
 
+`<vlibcpp/type_traits.hpp>` also defines the `VLIBCPP_HAS_*` macros, each `0` or `1`, which say whether a conditional trait exists: see xref:type_traits.adoc#type_traits_macros[Macros] on the type traits page.
+
 [#api_headers]
 == Headers
 
 xref:file_structure.adoc[] lists the headers.
-The reference of `<vlibcpp/array.hpp>` is the xref:array.adoc[] page.
+The reference of `<vlibcpp/array.hpp>` is the xref:array.adoc[] page, and that of `<vlibcpp/type_traits.hpp>` is the xref:type_traits.adoc[] page.

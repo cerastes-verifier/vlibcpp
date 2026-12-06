@@ -19,6 +19,9 @@ The whole library can be included with `<vlibcpp.hpp>`, or each component on its
 | `<vlibcpp/array.hpp>`
 | `vstd::array`, the counterpart of `std::array` (xref:array.adoc[])
 
+| `<vlibcpp/type_traits.hpp>`
+| The type traits of `<type_traits>`, in `vstd` (xref:type_traits.adoc[])
+
 |===
 
 The headers in `vlibcpp/detail/` are internal and are not to be included directly.

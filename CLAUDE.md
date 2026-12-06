@@ -15,11 +15,13 @@ verifier for C and C++, checked out at `../cerastes`. Its C counterparts are vli
 - The repository mirrors the layout of the owner's Boost libraries (the models are `boostorg/int128`, `decimal` and
   `charconv`), with CMake and CTest only: no B2, no `build.jam`, no Jamfiles (owner, 2026-12-06).
 
-Status: the framework and one component, `vstd::array` (`<vlibcpp/array.hpp>`, 2026-12-06). The framework is the
-configuration header, CMake (target, install, package), the tests, CI, and the documentation at
-https://cerastes.dev/vlibcpp/doc/. `cerastes verify` rejects every template (exit 2,
-`cerastes-unsupported_declaration`), so it rejects any program that includes `<vlibcpp/array.hpp>` or `<vlibcpp.hpp>`:
-the contracts are type-checked by cerastes's front end (`scripts/check_contracts.sh`), not verified. vlibcpp's design
+Status: the framework and two components, `vstd::array` (`<vlibcpp/array.hpp>`, 2026-12-06) and the type traits
+(`<vlibcpp/type_traits.hpp>`, 2026-12-06, written ahead of cerastes's M5.0, which decides how cerastes reads type
+traits: `../cerastes/plan.md`, "Before M5"). The framework is the configuration header, CMake (target, install,
+package), the tests, CI, and the documentation at https://cerastes.dev/vlibcpp/doc/. `cerastes verify` rejects every
+template (exit 2, `cerastes-unsupported_declaration`), so it rejects any program that includes a vlibcpp component
+header or `<vlibcpp.hpp>`: the contracts are type-checked by cerastes's front end (`scripts/check_contracts.sh`), not
+verified. vlibcpp's design
 has no cerastes decision yet: what is trusted, what is verified, and how `vstd` relates to the platform's `std`.
 `vstd::array` is its own class template, not an alias of `std::array` (an assumption, not yet confirmed by the owner),
 so it is not one of the standard's tuple-like types. vlibc's design (cerastes
@@ -47,6 +49,8 @@ limitations"); check `../cerastes/plan.md` before assuming what cerastes reads.
   see the contracts (the macros expand to nothing), so this is the only check that they parse and type-check in every
   instance the tests create. It needs a built cerastes (`CERASTES_ROOT`, default `../cerastes`; `scripts/bootstrap.sh`
   there) and is not run in CI. It is slow: tens of seconds per file. Read its exit status, not piped output.
+  `VLIBCPP_CONTRACTS_STD=c++23` (or `c++26`) runs it as that standard instead: the C++23 and C++26 parts of a header
+  (such as `is_scoped_enum` or `is_virtual_base_of`) are only type-checked that way.
 - `doc/build_antora.sh` builds the documentation into `build/doc`. It runs `npm ci` in `doc/`, checks the UI bundle's
   SHA-256, and fails on any Antora warning.
 - CI:
@@ -62,6 +66,36 @@ limitations"); check `../cerastes/plan.md` before assuming what cerastes reads.
   `<cerastes.h>`. The version equals `project(VERSION)` in `CMakeLists.txt`, and `test/check_cmake_version.cpp`
   checks it, so change both together. The version macros are kept out of `<vlibcpp/version.hpp>`, which is left for
   a component named after `<version>`.
+- `include/vlibcpp/type_traits.hpp`: every name of `<type_traits>` in C++20, 23 and 26, all of them available from
+  C++20, as vstd's own class templates (not aliases of `std`'s). It uses no `std` trait; of `std` it uses `std::swap` (the swappable context of
+  [swappable.requirements] is defined with it), `std::reference_wrapper` and `std::invoke`, and `<stdfloat>`'s types.
+  - Each trait is defined in the language or by a compiler builtin. The table is on the docs page
+    (`type_traits.adoc`, "How Each Trait Is Defined") and in the header's opening comment. Keep the two, and the tests,
+    in step: it is what cerastes's M5.0 needs to know (which traits are builtins it must model, which are ordinary
+    templates).
+  - A builtin every compiler must have stops the header with `#error` when missing. A facility whose builtin some
+    compilers lack has a `VLIBCPP_HAS_*` macro, always defined to 0 or 1 (`-Wundef`), and exists only where it is 1.
+    The builtins alone decide, so the values are the same in every mode. On this machine GCC 16 lacks
+    `__builtin_is_within_lifetime`, and Clang 21 and cerastes's front end lack
+    `__builtin_is_pointer_interconvertible_with_class` and `__builtin_is_corresponding_member`. The front end has
+    `__builtin_is_within_lifetime`, but with a `void*` parameter (a pointer to const is refused) and never as a
+    constant expression, so `VLIBCPP_HAS_IS_WITHIN_LIFETIME` is 0 there (`!defined(__EDG__)`). Apple Clang on the
+    macOS runner is not measured.
+  - Not yet confirmed by the owner, all recorded on the docs page:
+    - The integral types include `__int128`. The floating-point types are the standard ones plus C++23's
+      `__STDCPP_*_T__` types: not `__float128`, not `_Float16` outside them. libstdc++ and libc++ disagree with each
+      other here.
+    - `vstd::common_type` and `vstd::common_reference` see only vstd's specializations, not `std`'s.
+    - `is_invocable_r` applies P2255 (no binding of a reference result to a temporary) in every standard, as
+      libstdc++ does (libc++ 21 does not).
+    - `aligned_storage`'s default alignment.
+    - The omitted names: `result_of` and `is_literal_type` (removed in C++20); the reflection and relocation
+      traits; `constant_wrapper` and `cw` (the C++26 draft declares them in `<utility>`, though libstdc++ 16 has an
+      older form in `<type_traits>`).
+  - No contract on `integral_constant`'s conversion function (the front end refuses it), `is_constant_evaluated` (its
+    result depends on the evaluation context, which a contract cannot name: a design question for cerastes) or
+    `is_within_lifetime` (consteval). The contracts of `is_pointer_interconvertible_with_class` and
+    `is_corresponding_member` are never type-checked: the front end lacks their builtins, so it never sees them.
 - Include guards are `VLIBCPP_<PATH>_HPP`, after the path below `include/` (`vlibcpp/detail/config.hpp` has
   `VLIBCPP_DETAIL_CONFIG_HPP`, and `vlibcpp.hpp` has `VLIBCPP_HPP`). The tests check them.
 - `CMakeLists.txt`: the interface target `vlibcpp::vlibcpp` requires `cxx_std_20` and puts `include/` and
@@ -82,7 +116,13 @@ limitations"); check `../cerastes/plan.md` before assuming what cerastes reads.
   - Compile-fail tests: `vlibcpp_add_compile_fail_test(<name> <source> <std> <regex>)`. Through
     `expect_compile_fail.cmake`, the build must fail and print a diagnostic matching the regex.
     `compile_tests/config_cxx17_fail.cpp` checks that C++17 is rejected; `compile_tests/array_*_fail.cpp` check the
-    static_assert messages of `<vlibcpp/array.hpp>`'s Mandates.
+    static_assert messages of `<vlibcpp/array.hpp>`'s Mandates. `compile_tests/type_traits_make_*_fail.cpp` check
+    `make_signed`'s and `make_unsigned`'s, and `type_traits_*_deprecated_fail.cpp` check each deprecation message in
+    the first standard that deprecates it (the source makes `-Wdeprecated-declarations` an error).
+  - The type traits tests share `test/type_traits_types.hpp` (the type matrix and the `VLIBCPP_CHECK_*` macros). They
+    compare vstd with `std` where both libraries agree, and assert the draft's answer, or vlibcpp's documented choice,
+    where they do not. Under `__EDG__` (`scripts/check_contracts.sh`) a few checks are skipped, each with its reason:
+    the front end disagrees there, or is too slow on the full matrices.
   - `cmake_subdir_test` (`add_subdirectory`) and `cmake_install_test` (`find_package` against a prefix installed in
     the build tree) are run by `ctest --build-and-test` with the same compiler.
 - `example/`: programs that the docs include. `doc/modules/ROOT/examples` is a link to `../../../example`, as in the
@@ -118,7 +158,10 @@ The languages, CI and license rules are vlibcpp's. The contracts and documentati
 and vlibm, pending the owner's confirmation for vlibcpp.
 
 - **Languages:** C++20 and later. Each test runs as C++20, C++23 and C++26; behaviour must not differ between them
-  unless the standard says it does.
+  unless the standard says it does. C++20 is the baseline: everything compiles and runs with C++20, and features newer
+  than C++20 may be behind version or feature-test macros (owner, 2026-12-06). `<vlibcpp/type_traits.hpp>` provides
+  its C++23 and C++26 traits in C++20 mode too, behind its `VLIBCPP_HAS_*` macros where a builtin is needed (vlibcpp's
+  choice); what depends on the mode there is the deprecation attributes and `<stdfloat>`'s types.
 - **CI:** builds and runs in CI on Linux x86-64 and on macOS arm64, with GCC and with Clang on both, also under
   AddressSanitizer and UBSan. Don't rely on what only libstdc++, libc++ or one platform provides unless the other has
   its own path. On macOS, `g++` is Apple Clang, so GCC is invoked by its versioned name (`g++-16`).
@@ -163,6 +206,10 @@ and vlibm, pending the owner's confirmation for vlibcpp.
     direction only.
   - A contract names only members declared before it: data members come first in a class. A comparison category
     result is compared with `std::strong_ordering::equal`, not `0` (the literal is rejected).
+  - Found while writing `<vlibcpp/type_traits.hpp>`: `ensures` cannot name the result of a constructor, a destructor
+    or a conversion function. It also cannot name the result of a function whose return type is deduced or trailing.
+    A `CERASTES_PURE` function is never evaluated at compile time by the front end, so a trait is never implemented
+    through one.
 
 ## Documentation
 
