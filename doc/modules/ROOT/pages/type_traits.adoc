@@ -474,7 +474,7 @@ So a tool that reads type traits has to model the B rows as builtins, and may tr
 
 | `is_invocable`, `is_invocable_r`, `is_nothrow_invocable`, `is_nothrow_invocable_r`, `invoke_result`
 | L
-| INVOKE of [func.require], with the `std::reference_wrapper` cases of pointers to members; the `_r` forms are false when `R` is a reference that would bind to a temporary (P2255), in every standard, where the compiler has `+__reference_converts_from_temporary+`
+| INVOKE of [func.require], with the `std::reference_wrapper` cases of pointers to members; the `_r` forms are false when `R` is a reference that would bind to a temporary (P2255), in every standard, where the compiler has the builtins of `VLIBCPP_HAS_REFERENCE_FROM_TEMPORARY`
 
 | The cv, reference, pointer and extent transformations, `type_identity`, `remove_cvref`, `decay`, `enable_if`, `conditional`, `void_t`, `unwrap_reference`, `unwrap_ref_decay`
 | L
@@ -526,6 +526,13 @@ every builtin above is present in all three, except
 
 * `+__builtin_is_within_lifetime+`, which GCC 16 lacks; the front end has it but cannot use it (its parameter is `void*` and it is never a constant expression), so the header does not use it there, and
 * `+__builtin_is_pointer_interconvertible_with_class+` and `+__builtin_is_corresponding_member+`, which only GCC has.
+
+Present is not the same as giving the same answers.
+The tests, run through cerastes's front end (`scripts/check_contracts.sh`), found these differences from GCC 16, Clang 21 and the draft, each skipped there by the tests:
+
+* `+__is_nothrow_convertible+` answers `true` for a class whose move constructor may throw, converted to itself; the libraries and the draft say `false`.
+* `+__is_constructible+` has no parenthesized initialization of aggregates (P0960) in pass:[C++20]: `is_constructible_v<A, int, double>` is `false` for an aggregate `A` that GCC and Clang construct.
+* The front end stops with an internal error (`exprutil.c`, `assemble_function_call`) on pass:[libc++]'s `std::invoke_result` (`+__builtin_invoke+`) for one of the calls of the tests' invocation matrix. This is in `std`, not in `vstd`'s `invoke_result`, which is written in the language.
 
 Apple Clang on macOS is not measured.
 The builtins that are not marked "conditional" are required: if the header does not find one with `+__has_builtin+`, it stops with `#error "vlibcpp: <vlibcpp/type_traits.hpp> needs the compiler builtin ..."`, naming it.
@@ -678,7 +685,7 @@ The floating-point types are the standard's: `+__float128+`, and `+_Float16+` ou
 * `is_invocable_r` and `is_nothrow_invocable_r` apply P2255 in every standard (false when `R` is a reference that would bind to a temporary), as pass:[libstdc++] does.
 pass:[libc++] 21 does not, so `vstd` and `std` differ under Clang: `vstd::is_invocable_r_v<const int&, int (*)(int), int>` is `false`, and `std`'s is `true`.
 * On GCC in pass:[C++23] and later, `std::float16_t`, `float32_t`, `float64_t`, `float128_t` and `bfloat16_t` are floating-point types as the compiler predefines their macros; Clang with pass:[libc++] has no `<stdfloat>`, so none is.
-* The header includes `<cstddef>`, `<utility>` and `<functional>` (for `std::swap`, `std::reference_wrapper` and `std::invoke`), and `<stdfloat>` where it exists.
+* The header includes `<cstddef>`, `<utility>` and `<functional>` (for `std::swap` and `std::reference_wrapper`), and `<stdfloat>` where it exists.
 * The default alignment of `aligned_storage` is the largest alignment of a fundamental type whose size is at most `Len`, capped at `alignof(std::max_align_t)`. This is vlibcpp's choice.
 * The conditional facilities, and the macros that tell whether they exist, are listed in xref:#type_traits_macros[Macros].
 * The omitted names are in xref:#type_traits_omitted[Deprecated and Omitted Names].

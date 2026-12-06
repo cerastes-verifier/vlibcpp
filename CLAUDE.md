@@ -67,8 +67,9 @@ limitations"); check `../cerastes/plan.md` before assuming what cerastes reads.
   checks it, so change both together. The version macros are kept out of `<vlibcpp/version.hpp>`, which is left for
   a component named after `<version>`.
 - `include/vlibcpp/type_traits.hpp`: every name of `<type_traits>` in C++20, 23 and 26, all of them available from
-  C++20, as vstd's own class templates (not aliases of `std`'s). It uses no `std` trait; of `std` it uses `std::swap` (the swappable context of
-  [swappable.requirements] is defined with it), `std::reference_wrapper` and `std::invoke`, and `<stdfloat>`'s types.
+  C++20, as vstd's own class templates (not aliases of `std`'s). It uses no `std` trait. Of `std` it uses `std::swap`
+  (the swappable context of [swappable.requirements] is defined with it), `std::reference_wrapper` (INVOKE,
+  `unwrap_reference`) and `<stdfloat>`'s types.
   - Each trait is defined in the language or by a compiler builtin. The table is on the docs page
     (`type_traits.adoc`, "How Each Trait Is Defined") and in the header's opening comment. Keep the two, and the tests,
     in step: it is what cerastes's M5.0 needs to know (which traits are builtins it must model, which are ordinary

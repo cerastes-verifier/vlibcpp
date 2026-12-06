@@ -28,7 +28,8 @@ using namespace vlibcpp_test::tt;
 
 // The macros are always defined, to 0 or 1.
 static_assert(VLIBCPP_HAS_IS_LAYOUT_COMPATIBLE == 0 || VLIBCPP_HAS_IS_LAYOUT_COMPATIBLE == 1);
-static_assert(VLIBCPP_HAS_IS_POINTER_INTERCONVERTIBLE_BASE_OF == 0 || VLIBCPP_HAS_IS_POINTER_INTERCONVERTIBLE_BASE_OF == 1);
+static_assert(VLIBCPP_HAS_IS_POINTER_INTERCONVERTIBLE_BASE_OF == 0 ||
+              VLIBCPP_HAS_IS_POINTER_INTERCONVERTIBLE_BASE_OF == 1);
 static_assert(VLIBCPP_HAS_IS_POINTER_INTERCONVERTIBLE_WITH_CLASS == 0 ||
               VLIBCPP_HAS_IS_POINTER_INTERCONVERTIBLE_WITH_CLASS == 1);
 static_assert(VLIBCPP_HAS_IS_CORRESPONDING_MEMBER == 0 || VLIBCPP_HAS_IS_CORRESPONDING_MEMBER == 1);
@@ -37,9 +38,10 @@ static_assert(VLIBCPP_HAS_REFERENCE_FROM_TEMPORARY == 0 || VLIBCPP_HAS_REFERENCE
 static_assert(VLIBCPP_HAS_IS_VIRTUAL_BASE_OF == 0 || VLIBCPP_HAS_IS_VIRTUAL_BASE_OF == 1);
 static_assert(VLIBCPP_HAS_IS_WITHIN_LIFETIME == 0 || VLIBCPP_HAS_IS_WITHIN_LIFETIME == 1);
 
-// The compilers of the CI: what each has.  The values are the same in every standard.  (Not under cerastes's front end,
-// which defines __GNUC__ too but has its own builtins.)
-#if defined(__GNUC__) && !defined(__clang__) && !defined(__EDG__)
+// The compilers of the CI on Linux, GCC 16 and Clang 21: what each has.  The values are the same in every standard.
+// Another version (a compiler update, Apple Clang) skips these.  (Not under cerastes's front end, which defines
+// __GNUC__ too but has its own builtins.)
+#if defined(__GNUC__) && __GNUC__ == 16 && !defined(__clang__) && !defined(__EDG__)
 static_assert(VLIBCPP_HAS_IS_LAYOUT_COMPATIBLE == 1);
 static_assert(VLIBCPP_HAS_IS_POINTER_INTERCONVERTIBLE_BASE_OF == 1);
 static_assert(VLIBCPP_HAS_IS_POINTER_INTERCONVERTIBLE_WITH_CLASS == 1);
@@ -50,7 +52,7 @@ static_assert(VLIBCPP_HAS_IS_VIRTUAL_BASE_OF == 1);
 static_assert(VLIBCPP_HAS_IS_WITHIN_LIFETIME == 0);
 #endif
 
-#if defined(__clang__) && !defined(__apple_build_version__) && !defined(__EDG__)
+#if defined(__clang__) && __clang_major__ == 21 && !defined(__apple_build_version__) && !defined(__EDG__)
 static_assert(VLIBCPP_HAS_IS_LAYOUT_COMPATIBLE == 1);
 static_assert(VLIBCPP_HAS_IS_POINTER_INTERCONVERTIBLE_BASE_OF == 1);
 static_assert(VLIBCPP_HAS_IS_POINTER_INTERCONVERTIBLE_WITH_CLASS == 0);
@@ -247,7 +249,8 @@ VLIBCPP_CHECK_BINARY(pair_types, pair_types, reference_converts_from_temporary);
 
 int main()
 {
-    // is_within_lifetime and the C++23 names exist exactly when their macros say so: here, the macros' values are checks.
+    // is_within_lifetime and the C++23 names exist exactly when their macros say so: here, the macros' values are
+    // checks.
     VLIBCPP_TEST(VLIBCPP_HAS_IS_LAYOUT_COMPATIBLE == 0 || VLIBCPP_HAS_IS_LAYOUT_COMPATIBLE == 1);
     VLIBCPP_TEST(vstd::is_integral<int>::value);
 
