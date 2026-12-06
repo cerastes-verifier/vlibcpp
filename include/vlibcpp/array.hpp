@@ -441,8 +441,9 @@ template <class T, class... U>
 array(T, U...) -> array<typename detail::array_deduction<T, U...>::type, 1U + sizeof...(U)>;
 
 // The comparison of the elements with == is the user's, as in a standard library header: -Wfloat-equal is not reported
-// for an array of floating-point numbers.
-#if defined(__GNUC__) || defined(__clang__)
+// for an array of floating-point numbers.  The cerastes front end emulates Clang but rejects the GCC pragma (in
+// cerastes verify, "unrecognized GCC pragma" is an error), so it does not see it.
+#if (defined(__GNUC__) || defined(__clang__)) && !defined(__CERASTES__)
 #  pragma GCC diagnostic push
 #  pragma GCC diagnostic ignored "-Wfloat-equal"
 #endif
@@ -466,7 +467,7 @@ constexpr bool operator==(const array<T, N>& x, const array<T, N>& y)
     return true;
 }
 
-#if defined(__GNUC__) || defined(__clang__)
+#if (defined(__GNUC__) || defined(__clang__)) && !defined(__CERASTES__)
 #  pragma GCC diagnostic pop
 #endif
 

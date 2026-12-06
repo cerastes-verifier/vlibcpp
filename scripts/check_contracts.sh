@@ -6,7 +6,9 @@
 # Runs cerastes's front end over each file named (every test/test_*.cpp and example/*.cpp when none is named), as C++20,
 # with -I include -I test and the directory of <cerastes.h>.  GCC and Clang never read the CERASTES_* contracts (the
 # macros expand to nothing), so the front end is what parses and type-checks them: a file passes when the front end
-# exits 0.  It prints the front end's output for each file that fails, and exits nonzero if any file failed.
+# exits 0 and reports no warning in vlibcpp's headers (include/): cerastes verify makes some of the front end's warnings
+# errors, such as an unrecognized pragma.  Warnings in the tests and examples themselves are not checked.  It prints the
+# front end's output for each file that fails, and exits nonzero if any file failed.
 #
 # The cerastes checkout is CERASTES_ROOT, or ../cerastes.  It must be built (scripts/bootstrap.sh in it).
 # <cerastes.h> comes from VLIBCPP_CERASTES_INCLUDE_DIR, or <the checkout>/include.
@@ -42,8 +44,17 @@ failed=0
 for file in "$@"; do
   status=0
   "$fe" --c++20 -I "$root/include" -I "$root/test" -I "$include" "$file" >"$log" 2>&1 || status=$?
-  if [ "$status" -eq 0 ]; then
+  # A diagnostic starts with the quoted file name, and EDG may wrap "line N: warning" onto the next line.
+  if [ "$status" -eq 0 ] && awk -v p="\"$root/include/" '
+      index($0, p) == 1 { here = 1; if ($0 ~ /line [0-9]+: warning/) { found = 1 }; next }
+      here && $0 ~ /^ *line [0-9]+: warning/ { found = 1 }
+      { here = 0 }
+      END { exit found }' "$log"; then
     echo "ok   $file"
+  elif [ "$status" -eq 0 ]; then
+    echo "FAIL $file (a warning in vlibcpp's headers)"
+    cat "$log"
+    failed=$((failed + 1))
   else
     echo "FAIL $file (exit $status)"
     cat "$log"

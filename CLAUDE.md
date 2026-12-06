@@ -19,8 +19,10 @@ Status: the framework and one component, `vstd::array` (`<vlibcpp/array.hpp>`, 2
 configuration header, CMake (target, install, package), the tests, CI, and the documentation at
 https://cerastes.dev/vlibcpp/doc/. `cerastes verify` rejects every template (exit 2,
 `cerastes-unsupported_declaration`), so it rejects any program that includes `<vlibcpp/array.hpp>` or `<vlibcpp.hpp>`:
-the contracts are type-checked by cerastes's front end (`scripts/check_contracts.sh`), not verified. vlibcpp's design has no cerastes decision
-yet: what is trusted, what is verified, and how `vstd` relates to the platform's `std`. vlibc's design (cerastes
+the contracts are type-checked by cerastes's front end (`scripts/check_contracts.sh`), not verified. vlibcpp's design
+has no cerastes decision yet: what is trusted, what is verified, and how `vstd` relates to the platform's `std`.
+`vstd::array` is its own class template, not an alias of `std::array` (an assumption, not yet confirmed by the owner),
+so it is not one of the standard's tuple-like types. vlibc's design (cerastes
 decisions 0030 and 0048: the shim directory, `vlibc_` names, trust tags) is not vlibcpp's, so check with the owner
 before adopting any of it. cerastes cannot verify uses of C++ classes and templates yet (its installation page, "Known
 limitations"); check `../cerastes/plan.md` before assuming what cerastes reads.
@@ -40,7 +42,8 @@ limitations"); check `../cerastes/plan.md` before assuming what cerastes reads.
 - `<cerastes.h>` comes from `../cerastes/include`. To use another directory, set `VLIBCPP_CERASTES_INCLUDE_DIR`: as an
   environment variable for `check.sh`, or as a cache variable for CMake.
 - `scripts/check_contracts.sh [file]...` runs cerastes's front end (`../cerastes/scripts/cerastes-fe.sh --c++20`) over
-  every `test/test_*.cpp` and `example/*.cpp`, or the files named, and fails if it reports anything. GCC and Clang never
+  every `test/test_*.cpp` and `example/*.cpp`, or the files named. A file fails on an error, or on a warning in
+  `include/` (`cerastes verify` makes some warnings errors, such as an unrecognized `#pragma GCC`). GCC and Clang never
   see the contracts (the macros expand to nothing), so this is the only check that they parse and type-check in every
   instance the tests create. It needs a built cerastes (`CERASTES_ROOT`, default `../cerastes`; `scripts/bootstrap.sh`
   there) and is not run in CI. It is slow: tens of seconds per file. Read its exit status, not piped output.
@@ -106,7 +109,8 @@ The owner's Boost libraries' style (as in vlibc, vlibm and cerastes decision 005
   columns.
 - A function's contract macros, and a trailing requires-clause, go on their own lines, one level deeper than the
   declaration and before its `{`. Loop annotations (`CERASTES_INVARIANT`, `CERASTES_DECREASES`) stand on their own
-  lines at the loop's level, just before it; the loop counter is declared before them.
+  lines at the loop's level, just before it; the loop counter is declared before them. (The layout of
+  `<vlibcpp/array.hpp>`, not yet confirmed by the owner.)
 
 ## Requirements for every component
 
@@ -146,7 +150,9 @@ and vlibm, pending the owner's confirmation for vlibcpp.
     the member is called; a trailing requires-clause does not shield it. So a contract never applies `==` (or any other
     operation) to elements directly: element comparisons go through `vstd::detail::contract_equal`
     (`include/vlibcpp/detail/contracts.hpp`), a pure function that is the built-in `==` for integers, enumerations and
-    pointers and `true` for any other type. The value postconditions say nothing for other element types.
+    pointers and `true` for any other type. The value postconditions say nothing for other element types. That guard
+    is vlibcpp's choice, not yet confirmed by the owner (`std::equality_comparable` would state them for more types,
+    but falsely for a floating-point NaN, and through a user's `==`).
   - Quantifiers are `cerastes_forall(f, args...)` over pure function templates in `vstd::detail`. The lambda form
     (`cerastes::forall`) needs a body that is one `return`, and fails in free function templates when it calls a pure
     function. `cerastes verify` does not accept a template as `f` yet; that is open, with templates themselves.
