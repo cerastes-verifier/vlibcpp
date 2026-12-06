@@ -14,7 +14,7 @@ Its functions are to carry cerastes contracts, written with the `CERASTES_*` mac
 cerastes reads those contracts when it verifies a program that uses vlibcpp.
 With an ordinary compiler the macros expand to nothing, so vlibcpp's headers are ordinary pass:[C++] and a program builds with them as with any other library.
 
-Each component is a header, `<vlibcpp/<component>.hpp>`, named after the standard library header it corresponds to, and its names are in the namespace `vstd`.
+Each component is a header, `<vlibcpp/<component>.hpp>`, and its names are in the namespace `vstd`.
 The convenience header `<vlibcpp.hpp>` includes every component.
 
 == Status

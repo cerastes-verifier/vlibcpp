@@ -7,8 +7,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 vlibcpp (`cerastes-verifier/vlibcpp`) is the verified C++ standard library that integrates with cerastes, a deductive
 verifier for C and C++, checked out at `../cerastes`. Its C counterparts are vlibc (`../vlibc`) and vlibm (`../vlibm`).
 
-- Each component goes in the header `<vlibcpp/<component>.hpp>` (`include/vlibcpp/<component>.hpp`), named after the
-  standard library header it corresponds to, with its names in the namespace `vstd` (owner, 2026-12-06).
+- Each component goes in the header `<vlibcpp/<component>.hpp>` (`include/vlibcpp/<component>.hpp`), with its names in
+  the namespace `vstd` (owner, 2026-12-06). That `<component>` is the name of the standard library header it
+  corresponds to is an assumption, not yet confirmed by the owner: the header checks compile each component before
+  and after the standard header of its name.
 - `<vlibcpp.hpp>` is the convenience header: it includes every component header.
 - The repository mirrors the layout of the owner's Boost libraries (the models are `boostorg/int128`, `decimal` and
   `charconv`), with CMake and CTest only: no B2, no `build.jam`, no Jamfiles (owner, 2026-12-06).
@@ -95,6 +97,9 @@ The owner's Boost libraries' style (as in vlibc, vlibm and cerastes decision 005
   columns.
 
 ## Requirements for every component
+
+The languages, CI and license rules are vlibcpp's. The contracts and documentation rules are carried over from vlibc
+and vlibm, pending the owner's confirmation for vlibcpp.
 
 - **Languages:** C++20 and later. Each test runs as C++20, C++23 and C++26; behaviour must not differ between them
   unless the standard says it does.

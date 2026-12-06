@@ -35,8 +35,9 @@ then you can use `find_package(vlibcpp REQUIRED)` and link `vlibcpp::vlibcpp`, o
 
 # Supported Platforms
 
-vlibcpp is tested with C++20, C++23 and C++26, on Linux x86-64 (GCC 16, and Clang 21 with libc++ 21) and on macOS
-arm64 (Apple Clang and GCC 16), the platforms and compilers of cerastes.
+The CI workflow (`.github/workflows/ci.yml`) builds and runs the tests with C++20, C++23 and C++26, on Linux x86-64
+(GCC 16, and Clang 21 with libc++ 21) and on macOS arm64 (Apple Clang and GCC 16), the platforms and compilers of
+cerastes.
 
 # Synopsis
 

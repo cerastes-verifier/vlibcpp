@@ -4,7 +4,7 @@
 # scripts/check.sh on Linux x86-64 and macOS arm64, with GCC and with Clang on each, and under AddressSanitizer with
 # UBSan: every test and example built and run as C++20, C++23 and C++26, every header compiled in each form, the
 # compile-fail tests, and the consumer projects (add_subdirectory, and find_package after an install).  The runners and
-# compilers are vlibc's and cerastes's (cerastes decisions 0016, 0031 and 0053): ubuntu-26.04 with Ubuntu's gcc-16 and
+# compilers are vlibc's and cerastes's (cerastes decisions 0016 and 0031): ubuntu-26.04 with Ubuntu's gcc-16 and
 # clang-21 over libc++ 21, and xcode-27 with the Command Line Tools' clang and Homebrew's gcc-16.
 #
 # <cerastes.h> comes from the cerastes commit in CERASTES_COMMIT, checked out next to vlibcpp as on a developer's
