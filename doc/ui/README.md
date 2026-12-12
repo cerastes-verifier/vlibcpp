@@ -28,6 +28,7 @@ They override the bundle's files of the same path.
 | `partials/footer-content.hbs` | vlibcpp, its license, its repository and cerastes.dev. |
 | `partials/head-icons.hbs` | cerastes's, unchanged: the brand favicons and `theme-color #161C2E`. |
 | `partials/head-styles.hbs` | cerastes's (Archivo from Google Fonts, `site.css`, then `cerastes.css`), with `vlibcpp.css` added last. |
+| `partials/head-scripts.hbs` | cerastes's, unchanged: Plausible Analytics, loading `/js/analytics.js` from cerastes.dev's root (the website's repository serves it). |
 | `css/cerastes.css` | cerastes's, unchanged: the brand tokens and the overrides (BRAND.md). |
 | `css/vlibcpp.css` | vlibcpp's additions: the product name beside the lockup, and the menu links, in Pale on Ink. |
 
@@ -45,7 +46,8 @@ recorded.
 
 ## Licenses
 
-The files copied from cerastes (`partials/head-icons.hbs`, `partials/head-styles.hbs`, `css/cerastes.css`, the images,
-and `partials/header-content.hbs`, which is derived from cerastes's) keep cerastes's license, Apache-2.0 WITH
-LLVM-exception, one of vlibcpp's two. The bundle is the Antora default UI, under its own project's license
-(https://gitlab.com/antora/antora-ui-default). The files written for vlibcpp carry vlibcpp's SPDX header.
+The files copied from cerastes (`partials/head-icons.hbs`, `partials/head-styles.hbs`, `partials/head-scripts.hbs`,
+`css/cerastes.css`, the images, and `partials/header-content.hbs`, which is derived from cerastes's) keep cerastes's
+license, Apache-2.0 WITH LLVM-exception, one of vlibcpp's two. The bundle is the Antora default UI, under its own
+project's license (https://gitlab.com/antora/antora-ui-default). The files written for vlibcpp carry vlibcpp's SPDX
+header.
