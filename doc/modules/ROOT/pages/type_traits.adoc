@@ -646,7 +646,7 @@ Also, `is_within_lifetime` is not seen by GCC 16, which lacks its builtin.
 [#type_traits_omitted]
 == Deprecated and Omitted Names
 
-Deprecated, and marked `[[deprecated]]` when the standard deprecates them:
+Deprecated, and marked `+[[deprecated]]+` when the standard deprecates them:
 
 * `is_pod` and `is_pod_v`: pass:[C++20] deprecates them, so always.
 * `aligned_storage`, `aligned_storage_t`, `aligned_union` and `aligned_union_t`: deprecated in pass:[C++23], so when the language mode is pass:[C++23] or later.

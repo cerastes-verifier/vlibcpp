@@ -87,7 +87,7 @@ It is not part of the interface.
 `constexpr size_type max_size() const noexcept`
 | `N`
 
-| `[[nodiscard]] constexpr bool empty() const noexcept`
+| `+[[nodiscard]] constexpr bool empty() const noexcept+`
 | `N == 0`
 
 | `constexpr reference operator[](size_type n)` +
