@@ -6,6 +6,7 @@ SPDX-License-Identifier: BSL-1.0 OR Apache-2.0 WITH LLVM-exception
 [#structure]
 = Directory Structure
 :idprefix: structure_
+:description: The headers of vlibcpp: the convenience header vlibcpp.hpp, one header per component, and the internal headers in vlibcpp/detail/.
 
 The whole library can be included with `<vlibcpp.hpp>`, or each component on its own with `<vlibcpp/<component>.hpp>`.
 

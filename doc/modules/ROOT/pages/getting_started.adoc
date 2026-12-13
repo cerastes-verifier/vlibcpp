@@ -6,6 +6,7 @@ SPDX-License-Identifier: BSL-1.0 OR Apache-2.0 WITH LLVM-exception
 [#getting_started]
 = Getting Started
 :idprefix: gs_
+:description: How to use vlibcpp, the verified {cpp} standard library: with CMake, with pkg-config or on the include path alone, and a first program.
 
 vlibcpp is header-only.
 A program needs two directories on its include path: vlibcpp's `include/` and the directory of `<cerastes.h>`, which is cerastes's `include/`.

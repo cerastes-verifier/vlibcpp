@@ -6,6 +6,8 @@ SPDX-License-Identifier: BSL-1.0 OR Apache-2.0 WITH LLVM-exception
 [#overview]
 = vlibcpp: The Verified pass:[C++] Standard Library
 :idprefix: overview_
+:description: vlibcpp is the {cpp} standard library of cerastes, a deductive verifier for C and {cpp}: header-only {cpp}20, with contracts that state what each function computes.
+:page-head-title: vlibcpp: the verified {cpp} standard library for cerastes
 
 == Description
 

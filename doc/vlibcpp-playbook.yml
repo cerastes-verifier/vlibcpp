@@ -12,7 +12,9 @@
 # other relative paths (the content url, the output and cache directories) resolve against the current directory, so
 # doc/build_antora.sh runs Antora from this file's directory.
 site:
-  title: vlibcpp
+  # Used only in each page's <title>, after the page's own title (doc/ui/supplemental/partials/head-title.hbs), which is
+  # what search engines show: so it says what vlibcpp is.
+  title: vlibcpp, the verified C++ standard library
   url: https://cerastes.dev/vlibcpp/doc
   start_page: ROOT::overview.adoc
 content:

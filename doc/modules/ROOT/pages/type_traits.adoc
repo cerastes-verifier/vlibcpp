@@ -6,6 +6,7 @@ SPDX-License-Identifier: BSL-1.0 OR Apache-2.0 WITH LLVM-exception
 [#type_traits]
 = Type Traits
 :idprefix: type_traits_
+:description: The vlibcpp type traits: the counterpart of the {cpp} standard's type_traits header in namespace vstd, with the traits of {cpp}23 and {cpp}26 available in {cpp}20 mode.
 
 [#type_traits_description]
 == Description

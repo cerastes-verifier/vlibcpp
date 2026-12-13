@@ -6,6 +6,7 @@ SPDX-License-Identifier: BSL-1.0 OR Apache-2.0 WITH LLVM-exception
 [#array]
 = Array
 :idprefix: array_
+:description: vstd::array, the vlibcpp counterpart of std::array: the standard interface for {cpp}20, {cpp}23 and {cpp}26, with a cerastes contract on every function.
 
 [#array_description]
 == Description
