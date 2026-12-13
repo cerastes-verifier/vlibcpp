@@ -227,6 +227,11 @@ and vlibm, pending the owner's confirmation for vlibcpp.
   that swallows text without a warning.
 - Pages describe only what exists. Code shown on a page is included from `example/` with `include::example$...[]`, so
   it is built and run.
+- Every page has a `:description:` line under its title (after `:idprefix:`): the summary search engines show, one or
+  two sentences under about 155 characters. Write the language name as `{cpp}` there, since an attribute value does
+  not process `pass:[...]`. A page whose title says little on its own may set `:page-head-title:`, which replaces the
+  `<title>` (otherwise the page's title followed by the playbook's `site.title`); the overview does. As in cerastes
+  (`../cerastes/doc/modules/ROOT/pages/dev/documentation.adoc`, "A new page, in order").
 
 ## Git
 
