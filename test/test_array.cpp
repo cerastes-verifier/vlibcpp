@@ -5,7 +5,7 @@
 // here also holds for std::array (what vlibcpp chooses itself is in test_array_vstd.cpp).
 
 #include <vlibcpp/array.hpp>
-#include "lightweight_test.hpp"
+#include "check.hpp"
 
 #include <algorithm>
 #include <concepts>
@@ -217,81 +217,81 @@ static_assert(constant_global.end() - constant_global.begin() == 3);
 
 // Run-time checks
 
-void test_initialization()
+TEST(array, initialization)
 {
     const int3 full {1, 2, 3};
-    VLIBCPP_TEST_EQ(full[0], 1);
-    VLIBCPP_TEST_EQ(full[1], 2);
-    VLIBCPP_TEST_EQ(full[2], 3);
+    CHECK_EQ_INT(full[0], 1);
+    CHECK_EQ_INT(full[1], 2);
+    CHECK_EQ_INT(full[2], 3);
 
     const vstd::array<int, 5> partial {7, 8};
-    VLIBCPP_TEST_EQ(partial[0], 7);
-    VLIBCPP_TEST_EQ(partial[1], 8);
-    VLIBCPP_TEST_EQ(partial[2], 0);
-    VLIBCPP_TEST_EQ(partial[3], 0);
-    VLIBCPP_TEST_EQ(partial[4], 0);
+    CHECK_EQ_INT(partial[0], 7);
+    CHECK_EQ_INT(partial[1], 8);
+    CHECK_EQ_INT(partial[2], 0);
+    CHECK_EQ_INT(partial[3], 0);
+    CHECK_EQ_INT(partial[4], 0);
 
     const vstd::array<int, 4> value_initialized {};
     for (int e : value_initialized)
     {
-        VLIBCPP_TEST_EQ(e, 0);
+        CHECK_EQ_INT(e, 0);
     }
 
     // Brace elision, and the explicit inner braces
     const vstd::array<int, 3> elided = {4, 5, 6};
     const vstd::array<int, 3> explicit_braces = {{4, 5, 6}};
-    VLIBCPP_TEST_EQ(elided[2], 6);
-    VLIBCPP_TEST_EQ(explicit_braces[0], 4);
+    CHECK_EQ_INT(elided[2], 6);
+    CHECK_EQ_INT(explicit_braces[0], 4);
 
     const vstd::array<point, 2> points {{{1, 2}, {3, 4}}};
-    VLIBCPP_TEST_EQ(points[0].x, 1);
-    VLIBCPP_TEST_EQ(points[0].y, 2);
-    VLIBCPP_TEST_EQ(points[1].x, 3);
-    VLIBCPP_TEST_EQ(points[1].y, 4);
+    CHECK_EQ_INT(points[0].x, 1);
+    CHECK_EQ_INT(points[0].y, 2);
+    CHECK_EQ_INT(points[1].x, 3);
+    CHECK_EQ_INT(points[1].y, 4);
 
     const vstd::array<point, 3> partial_points {{{1, 2}}};
-    VLIBCPP_TEST_EQ(partial_points[0].y, 2);
-    VLIBCPP_TEST_EQ(partial_points[2].x, 0);
+    CHECK_EQ_INT(partial_points[0].y, 2);
+    CHECK_EQ_INT(partial_points[2].x, 0);
 
     const vstd::array<std::string, 3> strings {"a", "bc"};
-    VLIBCPP_TEST_EQ(strings[0], "a");
-    VLIBCPP_TEST_EQ(strings[1], "bc");
-    VLIBCPP_TEST(strings[2].empty());
+    CHECK_EQ_STR(strings[0], "a");
+    CHECK_EQ_STR(strings[1], "bc");
+    CHECK(strings[2].empty());
 
     // Copy and assignment
     int3 copy {full};
-    VLIBCPP_TEST_EQ(copy[1], 2);
+    CHECK_EQ_INT(copy[1], 2);
     copy[1] = 20;
-    VLIBCPP_TEST_EQ(full[1], 2);
+    CHECK_EQ_INT(full[1], 2);
     copy = full;
-    VLIBCPP_TEST_EQ(copy[1], 2);
+    CHECK_EQ_INT(copy[1], 2);
 
     const int3 moved {std::move(copy)};
-    VLIBCPP_TEST_EQ(moved[2], 3);
+    CHECK_EQ_INT(moved[2], 3);
 }
 
-void test_size_and_empty()
+TEST(array, size_and_empty)
 {
     const int3 a {1, 2, 3};
-    VLIBCPP_TEST_EQ(a.size(), 3U);
-    VLIBCPP_TEST_EQ(a.max_size(), 3U);
-    VLIBCPP_TEST(!a.empty());
+    CHECK_EQ_SIZE(a.size(), 3U);
+    CHECK_EQ_SIZE(a.max_size(), 3U);
+    CHECK(!a.empty());
 
     const vstd::array<char, 1> one {'x'};
-    VLIBCPP_TEST_EQ(one.size(), 1U);
-    VLIBCPP_TEST(!one.empty());
+    CHECK_EQ_SIZE(one.size(), 1U);
+    CHECK(!one.empty());
 
     const vstd::array<int, 1000> big {};
-    VLIBCPP_TEST_EQ(big.size(), 1000U);
-    VLIBCPP_TEST_EQ(big.max_size(), 1000U);
-    VLIBCPP_TEST_EQ(sizeof(big), sizeof(int) * 1000U);
+    CHECK_EQ_SIZE(big.size(), 1000U);
+    CHECK_EQ_SIZE(big.max_size(), 1000U);
+    CHECK_EQ_SIZE(sizeof(big), sizeof(int) * 1000U);
 
     static_assert(std::is_same_v<decltype(a.size()), std::size_t>);
     static_assert(std::is_same_v<decltype(a.max_size()), std::size_t>);
     static_assert(std::is_same_v<decltype(a.empty()), bool>);
 }
 
-void test_element_access()
+TEST(array, element_access)
 {
     vstd::array<int, 4> a {10, 20, 30, 40};
     const vstd::array<int, 4>& ca {a};
@@ -307,46 +307,46 @@ void test_element_access()
     static_assert(std::is_same_v<decltype(a.data()), int*>);
     static_assert(std::is_same_v<decltype(ca.data()), const int*>);
 
-    VLIBCPP_TEST_EQ(a[0], 10);
-    VLIBCPP_TEST_EQ(a[3], 40);
-    VLIBCPP_TEST_EQ(ca[1], 20);
-    VLIBCPP_TEST_EQ(a.at(2), 30);
-    VLIBCPP_TEST_EQ(ca.at(3), 40);
-    VLIBCPP_TEST_EQ(a.front(), 10);
-    VLIBCPP_TEST_EQ(a.back(), 40);
-    VLIBCPP_TEST_EQ(ca.front(), 10);
-    VLIBCPP_TEST_EQ(ca.back(), 40);
+    CHECK_EQ_INT(a[0], 10);
+    CHECK_EQ_INT(a[3], 40);
+    CHECK_EQ_INT(ca[1], 20);
+    CHECK_EQ_INT(a.at(2), 30);
+    CHECK_EQ_INT(ca.at(3), 40);
+    CHECK_EQ_INT(a.front(), 10);
+    CHECK_EQ_INT(a.back(), 40);
+    CHECK_EQ_INT(ca.front(), 10);
+    CHECK_EQ_INT(ca.back(), 40);
 
     // The references are to the elements themselves, which are contiguous.
-    VLIBCPP_TEST(&a[0] == a.data());
-    VLIBCPP_TEST(&a[3] == a.data() + 3);
-    VLIBCPP_TEST(&a.at(1) == &a[1]);
-    VLIBCPP_TEST(&a.front() == &a[0]);
-    VLIBCPP_TEST(&a.back() == &a[3]);
-    VLIBCPP_TEST(ca.data() == a.data());
-    VLIBCPP_TEST(&ca[2] == &a[2]);
+    CHECK_EQ_PTR(&a[0], a.data());
+    CHECK_EQ_PTR(&a[3], a.data() + 3);
+    CHECK_EQ_PTR(&a.at(1), &a[1]);
+    CHECK_EQ_PTR(&a.front(), &a[0]);
+    CHECK_EQ_PTR(&a.back(), &a[3]);
+    CHECK_EQ_PTR(ca.data(), a.data());
+    CHECK_EQ_PTR(&ca[2], &a[2]);
 
     a[1] = 21;
     a.at(2) = 31;
     a.front() = 11;
     a.back() = 41;
-    VLIBCPP_TEST_EQ(a[0], 11);
-    VLIBCPP_TEST_EQ(a[1], 21);
-    VLIBCPP_TEST_EQ(a[2], 31);
-    VLIBCPP_TEST_EQ(a[3], 41);
+    CHECK_EQ_INT(a[0], 11);
+    CHECK_EQ_INT(a[1], 21);
+    CHECK_EQ_INT(a[2], 31);
+    CHECK_EQ_INT(a[3], 41);
 
     a.data()[0] = 12;
     *(a.data() + 3) = 42;
-    VLIBCPP_TEST_EQ(ca.front(), 12);
-    VLIBCPP_TEST_EQ(ca.back(), 42);
+    CHECK_EQ_INT(ca.front(), 12);
+    CHECK_EQ_INT(ca.back(), 42);
 
     // One element: front and back are the same object.
     vstd::array<int, 1> one {5};
-    VLIBCPP_TEST(&one.front() == &one.back());
-    VLIBCPP_TEST_EQ(one.front(), 5);
+    CHECK_EQ_PTR(&one.front(), &one.back());
+    CHECK_EQ_INT(one.front(), 5);
 }
 
-void test_at_throws()
+TEST(array, at_throws)
 {
     vstd::array<int, 3> a {1, 2, 3};
     const vstd::array<int, 3>& ca {a};
@@ -362,7 +362,7 @@ void test_at_throws()
         threw = true;
     }
 
-    VLIBCPP_TEST(threw);
+    CHECK(threw);
 
     threw = false;
 
@@ -375,7 +375,7 @@ void test_at_throws()
         threw = true;
     }
 
-    VLIBCPP_TEST(threw);
+    CHECK(threw);
 
     threw = false;
 
@@ -388,7 +388,7 @@ void test_at_throws()
         threw = true;
     }
 
-    VLIBCPP_TEST(threw);
+    CHECK(threw);
 
     threw = false;
 
@@ -401,24 +401,24 @@ void test_at_throws()
         threw = dynamic_cast<const std::out_of_range*>(&e) != nullptr;
     }
 
-    VLIBCPP_TEST(threw);
+    CHECK(threw);
 
     // In range: no exception, for the first and the last index.
     threw = false;
 
     try
     {
-        VLIBCPP_TEST_EQ(a.at(0), 1);
-        VLIBCPP_TEST_EQ(a.at(2), 3);
-        VLIBCPP_TEST_EQ(ca.at(0), 1);
-        VLIBCPP_TEST_EQ(ca.at(2), 3);
+        CHECK_EQ_INT(a.at(0), 1);
+        CHECK_EQ_INT(a.at(2), 3);
+        CHECK_EQ_INT(ca.at(0), 1);
+        CHECK_EQ_INT(ca.at(2), 3);
     }
     catch (...)
     {
         threw = true;
     }
 
-    VLIBCPP_TEST(!threw);
+    CHECK(!threw);
 
     // A single element
     vstd::array<int, 1> one {9};
@@ -433,55 +433,55 @@ void test_at_throws()
         threw = true;
     }
 
-    VLIBCPP_TEST(threw);
-    VLIBCPP_TEST_EQ(one.at(0), 9);
+    CHECK(threw);
+    CHECK_EQ_INT(one.at(0), 9);
 }
 
-void test_fill_and_swap()
+TEST(array, fill_and_swap)
 {
     vstd::array<int, 4> a {1, 2, 3, 4};
     a.fill(8);
     for (int e : a)
     {
-        VLIBCPP_TEST_EQ(e, 8);
+        CHECK_EQ_INT(e, 8);
     }
 
     vstd::array<int, 4> b {5, 6, 7, 9};
     a.swap(b);
-    VLIBCPP_TEST_EQ(a[0], 5);
-    VLIBCPP_TEST_EQ(a[3], 9);
-    VLIBCPP_TEST_EQ(b[0], 8);
-    VLIBCPP_TEST_EQ(b[3], 8);
+    CHECK_EQ_INT(a[0], 5);
+    CHECK_EQ_INT(a[3], 9);
+    CHECK_EQ_INT(b[0], 8);
+    CHECK_EQ_INT(b[3], 8);
 
     a.swap(a);
-    VLIBCPP_TEST_EQ(a[1], 6);
+    CHECK_EQ_INT(a[1], 6);
 
     vstd::array<std::string, 2> s {"one", "two"};
     vstd::array<std::string, 2> t {"three", "four"};
     s.swap(t);
-    VLIBCPP_TEST_EQ(s[0], "three");
-    VLIBCPP_TEST_EQ(s[1], "four");
-    VLIBCPP_TEST_EQ(t[0], "one");
-    VLIBCPP_TEST_EQ(t[1], "two");
+    CHECK_EQ_STR(s[0], "three");
+    CHECK_EQ_STR(s[1], "four");
+    CHECK_EQ_STR(t[0], "one");
+    CHECK_EQ_STR(t[1], "two");
 
     s.fill("x");
-    VLIBCPP_TEST_EQ(s[0], "x");
-    VLIBCPP_TEST_EQ(s[1], "x");
+    CHECK_EQ_STR(s[0], "x");
+    CHECK_EQ_STR(s[1], "x");
 
     vstd::array<may_throw_swap, 2> x {{{1}, {2}}};
     vstd::array<may_throw_swap, 2> y {{{3}, {4}}};
     x.swap(y);
-    VLIBCPP_TEST_EQ(x[0].v, 3);
-    VLIBCPP_TEST_EQ(y[1].v, 2);
+    CHECK_EQ_INT(x[0].v, 3);
+    CHECK_EQ_INT(y[1].v, 2);
 
     // fill copies the value, also from an element of the array itself
     vstd::array<std::string, 3> u {"a", "b", "c"};
     u.fill(u[1]);
-    VLIBCPP_TEST_EQ(u[0], "b");
-    VLIBCPP_TEST_EQ(u[2], "b");
+    CHECK_EQ_STR(u[0], "b");
+    CHECK_EQ_STR(u[2], "b");
 }
 
-void test_iterators()
+TEST(array, iterators)
 {
     vstd::array<int, 4> a {1, 2, 3, 4};
     const vstd::array<int, 4>& ca {a};
@@ -499,43 +499,43 @@ void test_iterators()
     static_assert(std::is_same_v<decltype(a.crbegin()), vstd::array<int, 4>::const_reverse_iterator>);
     static_assert(std::is_same_v<decltype(a.crend()), vstd::array<int, 4>::const_reverse_iterator>);
 
-    VLIBCPP_TEST(a.end() - a.begin() == 4);
-    VLIBCPP_TEST(ca.end() - ca.begin() == 4);
-    VLIBCPP_TEST(a.cend() - a.cbegin() == 4);
-    VLIBCPP_TEST(a.rend() - a.rbegin() == 4);
-    VLIBCPP_TEST(ca.rend() - ca.rbegin() == 4);
-    VLIBCPP_TEST(a.crend() - a.crbegin() == 4);
-    VLIBCPP_TEST(a.begin() != a.end());
-    VLIBCPP_TEST(a.rbegin() != a.rend());
-    VLIBCPP_TEST(&*a.begin() == &a[0]);
-    VLIBCPP_TEST(&*ca.begin() == &ca[0]);
-    VLIBCPP_TEST(&*a.cbegin() == &a[0]);
-    VLIBCPP_TEST(&*(a.end() - 1) == &a[3]);
-    VLIBCPP_TEST(&*a.rbegin() == &a[3]);
-    VLIBCPP_TEST(&*(a.rend() - 1) == &a[0]);
-    VLIBCPP_TEST(a.rbegin().base() == a.end());
-    VLIBCPP_TEST(a.rend().base() == a.begin());
-    VLIBCPP_TEST(std::addressof(*a.crbegin()) == &a[3]);
+    CHECK_EQ_INT(a.end() - a.begin(), 4);
+    CHECK_EQ_INT(ca.end() - ca.begin(), 4);
+    CHECK_EQ_INT(a.cend() - a.cbegin(), 4);
+    CHECK_EQ_INT(a.rend() - a.rbegin(), 4);
+    CHECK_EQ_INT(ca.rend() - ca.rbegin(), 4);
+    CHECK_EQ_INT(a.crend() - a.crbegin(), 4);
+    CHECK(a.begin() != a.end());
+    CHECK(a.rbegin() != a.rend());
+    CHECK_EQ_PTR(&*a.begin(), &a[0]);
+    CHECK_EQ_PTR(&*ca.begin(), &ca[0]);
+    CHECK_EQ_PTR(&*a.cbegin(), &a[0]);
+    CHECK_EQ_PTR(&*(a.end() - 1), &a[3]);
+    CHECK_EQ_PTR(&*a.rbegin(), &a[3]);
+    CHECK_EQ_PTR(&*(a.rend() - 1), &a[0]);
+    CHECK(a.rbegin().base() == a.end());
+    CHECK(a.rend().base() == a.begin());
+    CHECK_EQ_PTR(std::addressof(*a.crbegin()), &a[3]);
 
     // Forward and reverse order
     int expected {1};
     for (auto it = a.begin(); it != a.end(); ++it)
     {
-        VLIBCPP_TEST_EQ(*it, expected);
+        CHECK_EQ_INT(*it, expected);
         ++expected;
     }
 
     expected = 4;
     for (auto it = ca.rbegin(); it != ca.rend(); ++it)
     {
-        VLIBCPP_TEST_EQ(*it, expected);
+        CHECK_EQ_INT(*it, expected);
         --expected;
     }
 
     expected = 1;
     for (int e : a)
     {
-        VLIBCPP_TEST_EQ(e, expected);
+        CHECK_EQ_INT(e, expected);
         ++expected;
     }
 
@@ -543,34 +543,34 @@ void test_iterators()
     *a.begin() = 10;
     *a.rbegin() = 40;
     a.begin()[1] = 20;
-    VLIBCPP_TEST_EQ(a[0], 10);
-    VLIBCPP_TEST_EQ(a[1], 20);
-    VLIBCPP_TEST_EQ(a[3], 40);
+    CHECK_EQ_INT(a[0], 10);
+    CHECK_EQ_INT(a[1], 20);
+    CHECK_EQ_INT(a[3], 40);
 
     for (int& e : a)
     {
         e *= 2;
     }
 
-    VLIBCPP_TEST_EQ(a[0], 20);
-    VLIBCPP_TEST_EQ(a[3], 80);
+    CHECK_EQ_INT(a[0], 20);
+    CHECK_EQ_INT(a[3], 80);
 
     // Random access
     auto it {a.begin()};
     it += 2;
-    VLIBCPP_TEST_EQ(*it, 6);
-    VLIBCPP_TEST_EQ(it[1], 80);
-    VLIBCPP_TEST_EQ(*(it - 1), 40);
-    VLIBCPP_TEST(a.begin() < it);
-    VLIBCPP_TEST(it - a.begin() == 2);
+    CHECK_EQ_INT(*it, 6);
+    CHECK_EQ_INT(it[1], 80);
+    CHECK_EQ_INT(*(it - 1), 40);
+    CHECK(a.begin() < it);
+    CHECK_EQ_INT(it - a.begin(), 2);
 
     // Empty-range algorithm on a one-element array
     vstd::array<int, 1> one {3};
-    VLIBCPP_TEST(one.begin() + 1 == one.end());
-    VLIBCPP_TEST(one.rbegin() + 1 == one.rend());
+    CHECK(one.begin() + 1 == one.end());
+    CHECK(one.rbegin() + 1 == one.rend());
 }
 
-void test_iterator_concepts_and_ranges()
+TEST(array, iterator_concepts_and_ranges)
 {
     using array4 = vstd::array<int, 4>;
 
@@ -595,34 +595,34 @@ void test_iterator_concepts_and_ranges()
     static_assert(std::contiguous_iterator<vstd::array<std::string, 2>::iterator>);
 
     array4 a {4, 3, 1, 2};
-    VLIBCPP_TEST_EQ(std::ranges::size(a), 4U);
-    VLIBCPP_TEST(!std::ranges::empty(a));
-    VLIBCPP_TEST(std::ranges::data(a) == a.data());
-    VLIBCPP_TEST_EQ(std::ranges::distance(a), 4);
+    CHECK_EQ_SIZE(std::ranges::size(a), 4U);
+    CHECK(!std::ranges::empty(a));
+    CHECK_EQ_PTR(std::ranges::data(a), a.data());
+    CHECK_EQ_INT(std::ranges::distance(a), 4);
 
     std::ranges::sort(a);
-    VLIBCPP_TEST_EQ(a[0], 1);
-    VLIBCPP_TEST_EQ(a[1], 2);
-    VLIBCPP_TEST_EQ(a[2], 3);
-    VLIBCPP_TEST_EQ(a[3], 4);
-    VLIBCPP_TEST(std::ranges::is_sorted(a));
+    CHECK_EQ_INT(a[0], 1);
+    CHECK_EQ_INT(a[1], 2);
+    CHECK_EQ_INT(a[2], 3);
+    CHECK_EQ_INT(a[3], 4);
+    CHECK(std::ranges::is_sorted(a));
 
     const auto found {std::ranges::find(a, 3)};
-    VLIBCPP_TEST(found == a.begin() + 2);
-    VLIBCPP_TEST(std::ranges::find(a, 99) == a.end());
-    VLIBCPP_TEST_EQ(std::ranges::count(a, 2), 1);
+    CHECK(found == a.begin() + 2);
+    CHECK(std::ranges::find(a, 99) == a.end());
+    CHECK_EQ_INT(std::ranges::count(a, 2), 1);
 
     std::ranges::reverse(a);
-    VLIBCPP_TEST_EQ(a[0], 4);
-    VLIBCPP_TEST_EQ(a[3], 1);
+    CHECK_EQ_INT(a[0], 4);
+    CHECK_EQ_INT(a[3], 1);
 
     std::ranges::fill(a, 6);
-    VLIBCPP_TEST(std::ranges::all_of(a, [](int e) { return e == 6; }));
+    CHECK(std::ranges::all_of(a, [](int e) { return e == 6; }));
 
     const array4 b {1, 2, 3, 4};
-    VLIBCPP_TEST(std::ranges::equal(b, vstd::array<int, 4> {1, 2, 3, 4}));
-    VLIBCPP_TEST(std::ranges::max(b) == 4);
-    VLIBCPP_TEST(std::ranges::min(b) == 1);
+    CHECK(std::ranges::equal(b, vstd::array<int, 4> {1, 2, 3, 4}));
+    CHECK_EQ_INT(std::ranges::max(b), 4);
+    CHECK_EQ_INT(std::ranges::min(b), 1);
 
     std::string s;
     for (auto it = std::ranges::rbegin(b); it != std::ranges::rend(b); ++it)
@@ -630,30 +630,30 @@ void test_iterator_concepts_and_ranges()
         s += static_cast<char>('0' + *it);
     }
 
-    VLIBCPP_TEST_EQ(s, "4321");
+    CHECK_EQ_STR(s, "4321");
 
     // The standard algorithms with the iterator pairs
     vstd::array<int, 5> c {5, 1, 4, 2, 3};
     std::sort(c.begin(), c.end());
-    VLIBCPP_TEST(std::is_sorted(c.cbegin(), c.cend()));
+    CHECK(std::is_sorted(c.cbegin(), c.cend()));
 }
 
-void test_element_types()
+TEST(array, element_types)
 {
     // A type without ==, <, or a default constructor is fine for everything that does not compare or default-construct.
     vstd::array<no_equality, 3> n {{{1}, {2}, {3}}};
     n.fill(no_equality {7});
-    VLIBCPP_TEST_EQ(n[0].v, 7);
-    VLIBCPP_TEST_EQ(n.back().v, 7);
+    CHECK_EQ_INT(n[0].v, 7);
+    CHECK_EQ_INT(n.back().v, 7);
     n[1].v = 8;
-    VLIBCPP_TEST_EQ(n.at(1).v, 8);
-    VLIBCPP_TEST_EQ(n.front().v, 7);
-    VLIBCPP_TEST(std::ranges::any_of(n, [](const no_equality& e) { return e.v == 8; }));
+    CHECK_EQ_INT(n.at(1).v, 8);
+    CHECK_EQ_INT(n.front().v, 7);
+    CHECK(std::ranges::any_of(n, [](const no_equality& e) { return e.v == 8; }));
 
     vstd::array<no_equality, 3> m {{{1}, {2}, {3}}};
     n.swap(m);
-    VLIBCPP_TEST_EQ(n[0].v, 1);
-    VLIBCPP_TEST_EQ(m[0].v, 7);
+    CHECK_EQ_INT(n[0].v, 1);
+    CHECK_EQ_INT(m[0].v, 7);
 
     // Const elements: reading only.
     constexpr vstd::array<const int, 3> c {1, 2, 3};
@@ -668,15 +668,15 @@ void test_element_types()
     static_assert(std::is_same_v<decltype(d[0]), const int&>);
     static_assert(std::is_same_v<decltype(d.front()), const int&>);
     static_assert(std::is_same_v<decltype(d.data()), const int*>);
-    VLIBCPP_TEST_EQ(d[0], 4);
-    VLIBCPP_TEST_EQ(d.at(2), 6);
-    VLIBCPP_TEST_EQ(d.back(), 6);
+    CHECK_EQ_INT(d[0], 4);
+    CHECK_EQ_INT(d.at(2), 6);
+    CHECK_EQ_INT(d.back(), 6);
     int sum {0};
     for (int e : d)
     {
         sum += e;
     }
-    VLIBCPP_TEST_EQ(sum, 15);
+    CHECK_EQ_INT(sum, 15);
 
     // Arrays of arrays
     vstd::array<int[2], 2> aa {{{1, 2}, {3, 4}}};
@@ -684,48 +684,48 @@ void test_element_types()
     static_assert(std::is_same_v<decltype(aa[0]), int(&)[2]>);
     static_assert(std::is_same_v<decltype(aa.data()), int(*)[2]>);
     static_assert(sizeof(aa) == sizeof(int) * 4U);
-    VLIBCPP_TEST_EQ(aa[0][0], 1);
-    VLIBCPP_TEST_EQ(aa[0][1], 2);
-    VLIBCPP_TEST_EQ(aa[1][0], 3);
-    VLIBCPP_TEST_EQ(aa.at(1)[1], 4);
-    VLIBCPP_TEST_EQ(aa.front()[1], 2);
-    VLIBCPP_TEST_EQ(aa.back()[0], 3);
+    CHECK_EQ_INT(aa[0][0], 1);
+    CHECK_EQ_INT(aa[0][1], 2);
+    CHECK_EQ_INT(aa[1][0], 3);
+    CHECK_EQ_INT(aa.at(1)[1], 4);
+    CHECK_EQ_INT(aa.front()[1], 2);
+    CHECK_EQ_INT(aa.back()[0], 3);
     aa[1][1] = 40;
-    VLIBCPP_TEST_EQ(aa.back()[1], 40);
-    VLIBCPP_TEST_EQ(aa.size(), 2U);
+    CHECK_EQ_INT(aa.back()[1], 40);
+    CHECK_EQ_SIZE(aa.size(), 2U);
 
     // Arrays of vstd::array
     vstd::array<vstd::array<int, 2>, 2> nested {{{1, 2}, {3, 4}}};
-    VLIBCPP_TEST_EQ(nested[1][0], 3);
-    VLIBCPP_TEST_EQ(nested.at(0).at(1), 2);
+    CHECK_EQ_INT(nested[1][0], 3);
+    CHECK_EQ_INT(nested.at(0).at(1), 2);
     nested[0].fill(0);
-    VLIBCPP_TEST_EQ(nested[0][1], 0);
-    VLIBCPP_TEST_EQ(nested.size() * nested[0].size(), 4U);
+    CHECK_EQ_INT(nested[0][1], 0);
+    CHECK_EQ_SIZE(nested.size() * nested[0].size(), 4U);
 
     // A non-trivially-copyable element
     vstd::array<std::string, 3> s {"alpha", "beta", "gamma"};
     const vstd::array<std::string, 3> copy {s};
     s[0] = "changed";
-    VLIBCPP_TEST_EQ(copy[0], "alpha");
-    VLIBCPP_TEST_EQ(s[0], "changed");
-    VLIBCPP_TEST_EQ(s.back().size(), 5U);
-    VLIBCPP_TEST_EQ(s.at(1), "beta");
+    CHECK_EQ_STR(copy[0], "alpha");
+    CHECK_EQ_STR(s[0], "changed");
+    CHECK_EQ_SIZE(s.back().size(), 5U);
+    CHECK_EQ_STR(s.at(1), "beta");
     const vstd::array<std::string, 3> moved {std::move(s)};
-    VLIBCPP_TEST_EQ(moved[2], "gamma");
+    CHECK_EQ_STR(moved[2], "gamma");
 
     // A move-only element
     vstd::array<std::unique_ptr<int>, 2> p {};
-    VLIBCPP_TEST(p[0] == nullptr);
+    CHECK(p[0] == nullptr);
     p[0] = std::make_unique<int>(5);
     p.back() = std::make_unique<int>(6);
-    VLIBCPP_TEST_EQ(*p.front(), 5);
-    VLIBCPP_TEST_EQ(*p.at(1), 6);
+    CHECK_EQ_INT(*p.front(), 5);
+    CHECK_EQ_INT(*p.at(1), 6);
     vstd::array<std::unique_ptr<int>, 2> q {std::move(p)};
-    VLIBCPP_TEST_EQ(*q[0], 5);
-    VLIBCPP_TEST_EQ(*q[1], 6);
+    CHECK_EQ_INT(*q[0], 5);
+    CHECK_EQ_INT(*q[1], 6);
     q.swap(p);
-    VLIBCPP_TEST_EQ(*p[1], 6);
-    VLIBCPP_TEST(q[0] == nullptr);
+    CHECK_EQ_INT(*p[1], 6);
+    CHECK(q[0] == nullptr);
     static_assert(!std::is_copy_constructible_v<vstd::array<std::unique_ptr<int>, 2>>);
     static_assert(std::is_move_constructible_v<vstd::array<std::unique_ptr<int>, 2>>);
 
@@ -737,9 +737,9 @@ void test_element_types()
     };
 
     vstd::array<no_default, 2> nd {no_default {1}, no_default {2}};
-    VLIBCPP_TEST_EQ(nd[0].v, 1);
-    VLIBCPP_TEST_EQ(nd.back().v, 2);
-    VLIBCPP_TEST_EQ(nd.at(0).v, 1);
+    CHECK_EQ_INT(nd[0].v, 1);
+    CHECK_EQ_INT(nd.back().v, 2);
+    CHECK_EQ_INT(nd.at(0).v, 1);
 }
 
 constexpr bool constant_class_elements()
@@ -781,17 +781,3 @@ constexpr bool constant_iterator_algorithms()
 static_assert(constant_iterator_algorithms());
 
 } // namespace
-
-int main()
-{
-    test_initialization();
-    test_size_and_empty();
-    test_element_access();
-    test_at_throws();
-    test_fill_and_swap();
-    test_iterators();
-    test_iterator_concepts_and_ranges();
-    test_element_types();
-
-    return vlibcpp_test::report_errors();
-}

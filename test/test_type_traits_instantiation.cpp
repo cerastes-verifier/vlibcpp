@@ -7,7 +7,7 @@
 // contract of each member in each of these instances.
 
 #include <vlibcpp/type_traits.hpp>
-#include "lightweight_test.hpp"
+#include "check.hpp"
 
 #include <cstddef>
 
@@ -37,20 +37,18 @@ template struct vstd::integral_constant<colour, colour::green>;
 template struct vstd::integral_constant<int*, nullptr>;
 template struct vstd::integral_constant<no_equality, no_equality {5}>;
 
-int main()
+TEST(type_traits_instantiation, run_time)
 {
     constexpr vstd::integral_constant<int, 3> three {};
     constexpr vstd::integral_constant<colour, colour::green> green {};
     constexpr vstd::integral_constant<no_equality, no_equality {5}> five {};
 
-    VLIBCPP_TEST_EQ(three(), 3);
-    VLIBCPP_TEST_EQ(static_cast<int>(three), 3);
-    VLIBCPP_TEST(green() == colour::green);
-    VLIBCPP_TEST_EQ(five().v, 5);
-    VLIBCPP_TEST(vstd::true_type {}());
-    VLIBCPP_TEST(!vstd::false_type {}());
-    VLIBCPP_TEST_EQ((vstd::integral_constant<unsigned long, 7U> {}()), 7UL);
-    VLIBCPP_TEST_EQ((vstd::integral_constant<char, 'a'> {}()), 'a');
-
-    return vlibcpp_test::report_errors();
+    CHECK_EQ_INT(three(), 3);
+    CHECK_EQ_INT(static_cast<int>(three), 3);
+    CHECK(green() == colour::green);
+    CHECK_EQ_INT(five().v, 5);
+    CHECK(vstd::true_type {}());
+    CHECK(!vstd::false_type {}());
+    CHECK_EQ_INT((vstd::integral_constant<unsigned long, 7U> {}()), 7UL);
+    CHECK_EQ_INT((vstd::integral_constant<char, 'a'> {}()), 'a');
 }

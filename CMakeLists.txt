@@ -3,10 +3,11 @@
 #
 # vlibcpp: the verified C++ standard library for cerastes, header-only.  One target, vlibcpp::vlibcpp, an interface
 # library that requires C++20 and puts include/ and the directory of <cerastes.h> on the include path.  It carries no
-# warning or sanitizer flag: those are set on the tests only (test/CMakeLists.txt).
+# warning or sanitizer flag: those are set on the tests and benchmarks only (cmake/VlibcppTestLibraries.cmake).
 #
-# Built as the top-level project, it also builds the tests (BUILD_TESTING, from CTest) and installs the headers with a
-# CMake package (find_package(vlibcpp)) and a pkg-config file.  Added with add_subdirectory, it defines the target only.
+# Built as the top-level project, it also builds the tests (BUILD_TESTING, from CTest) and the benchmarks
+# (VLIBCPP_BENCHMARKS), and installs the headers with a CMake package (find_package(vlibcpp)) and a pkg-config file.
+# Added with add_subdirectory, it defines the target only.
 
 cmake_minimum_required(VERSION 3.25)
 
@@ -39,11 +40,27 @@ target_compile_features(vlibcpp INTERFACE cxx_std_20)
 
 if(PROJECT_IS_TOP_LEVEL)
 
+    # Tests (GoogleTest) and benchmarks (Google Benchmark) are for vlibcpp's own builds: a project that adds vlibcpp as
+    # a subdirectory gets neither, and fetches nothing.
+    option(VLIBCPP_BENCHMARKS "Build the benchmarks in bench/ (scripts/check.sh's <compiler>-bench configs)" OFF)
+
     include(CTest)
+
+    if(BUILD_TESTING OR VLIBCPP_BENCHMARKS)
+
+        include(cmake/VlibcppTestLibraries.cmake)
+
+    endif()
 
     if(BUILD_TESTING)
 
         add_subdirectory(test)
+
+    endif()
+
+    if(VLIBCPP_BENCHMARKS)
+
+        add_subdirectory(bench)
 
     endif()
 

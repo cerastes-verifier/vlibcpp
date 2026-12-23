@@ -25,8 +25,13 @@ To use a `<cerastes.h>` elsewhere, set `VLIBCPP_CERASTES_INCLUDE_DIR` (an enviro
 - All tests with both compilers: `scripts/check.sh` (builds in `build/gcc` and `build/clang`)
 - One compiler: `scripts/check.sh gcc` or `scripts/check.sh clang`
 - Under AddressSanitizer and UBSan: `scripts/check.sh gcc-asan clang-asan`; every configuration: `scripts/check.sh all`
-- Single test, after a first `check.sh`: `ctest --test-dir build/gcc -R quick`
-- Each test runs once per C++ standard (C++20, C++23 and C++26), as `<name>.cxx<std>`
+- Single test, after a first `check.sh`: `ctest --test-dir build/gcc -R array.at_throws`
+- Each test runs once per C++ standard (C++20, C++23 and C++26), as `<suite>.<test>.cxx<std>`
+
+Tests use [GoogleTest](https://github.com/google/googletest): a `TEST` in `test/test_<component>.cpp`, with the checks
+of `test/check.hpp`. Benchmarks use [Google Benchmark](https://github.com/google/benchmark):
+`bench/<component>_bench.cpp`, built by `scripts/check.sh gcc-bench clang-bench`. CMake uses an installed copy of each
+if it links with the build's compiler and standard library, and otherwise downloads a pinned release.
 
 The compilers are fixed per platform in `scripts/check.sh`: `g++-16` and `clang++-21` with libc++ on Linux, Homebrew's
 `g++-16` and the Command Line Tools' `clang++` on macOS.

@@ -5,7 +5,7 @@
 // matrix of types, and against hand-written answers for the cases the standard spells out.
 
 #include <vlibcpp/type_traits.hpp>
-#include "lightweight_test.hpp"
+#include "check.hpp"
 #include "type_traits_types.hpp"
 
 #include <cstddef>
@@ -183,16 +183,14 @@ static_assert(vstd::is_scoped_enum_v<volatile scoped_u64>);
 
 } // namespace
 
-int main()
+TEST(type_traits_categories, run_time)
 {
     // At run time, the traits are constants too.
-    VLIBCPP_TEST(vstd::is_integral<int>::value);
-    VLIBCPP_TEST(!vstd::is_integral<double>::value);
-    VLIBCPP_TEST(vstd::is_integral_v<unsigned long>);
-    VLIBCPP_TEST(vstd::is_class<agg> {});
-    VLIBCPP_TEST(!vstd::is_class<agg*> {});
-    VLIBCPP_TEST(vstd::is_function<void()>() == true);
-    VLIBCPP_TEST(vstd::is_pointer<int*>::type::value);
-
-    return vlibcpp_test::report_errors();
+    CHECK(vstd::is_integral<int>::value);
+    CHECK(!vstd::is_integral<double>::value);
+    CHECK(vstd::is_integral_v<unsigned long>);
+    CHECK(vstd::is_class<agg> {});
+    CHECK(!vstd::is_class<agg*> {});
+    CHECK(vstd::is_function<void()>() == true);
+    CHECK(vstd::is_pointer<int*>::type::value);
 }

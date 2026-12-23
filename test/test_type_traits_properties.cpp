@@ -6,7 +6,7 @@
 // std's over the matrix of types, and against hand-written answers.
 
 #include <vlibcpp/type_traits.hpp>
-#include "lightweight_test.hpp"
+#include "check.hpp"
 #include "type_traits_types.hpp"
 
 #include <cstddef>
@@ -145,15 +145,13 @@ static_assert(std::is_same_v<vstd::alignment_of<int>::value_type, std::size_t>);
 
 } // namespace
 
-int main()
+TEST(type_traits_properties, run_time)
 {
-    VLIBCPP_TEST_EQ(vstd::alignment_of<int>::value, alignof(int));
-    VLIBCPP_TEST_EQ(vstd::alignment_of<int>{}(), alignof(int));
-    VLIBCPP_TEST_EQ(vstd::rank<int[4][5]>::value, 2U);
-    VLIBCPP_TEST_EQ((vstd::extent<int[4][5], 1U>::value), 5U);
-    VLIBCPP_TEST_EQ(static_cast<std::size_t>(vstd::extent<int[4][5]> {}), 4U);
-    VLIBCPP_TEST(vstd::is_empty<empty>::value);
-    VLIBCPP_TEST(vstd::is_polymorphic<poly> {});
-
-    return vlibcpp_test::report_errors();
+    CHECK_EQ_SIZE(vstd::alignment_of<int>::value, alignof(int));
+    CHECK_EQ_SIZE(vstd::alignment_of<int>{}(), alignof(int));
+    CHECK_EQ_SIZE(vstd::rank<int[4][5]>::value, 2U);
+    CHECK_EQ_SIZE((vstd::extent<int[4][5], 1U>::value), 5U);
+    CHECK_EQ_SIZE(static_cast<std::size_t>(vstd::extent<int[4][5]> {}), 4U);
+    CHECK(vstd::is_empty<empty>::value);
+    CHECK(vstd::is_polymorphic<poly> {});
 }

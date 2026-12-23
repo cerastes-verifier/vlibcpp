@@ -7,7 +7,7 @@
 // every contract in each of these instances.
 
 #include <vlibcpp/array.hpp>
-#include "lightweight_test.hpp"
+#include "check.hpp"
 
 #include <string>
 
@@ -45,18 +45,16 @@ template struct vstd::array<int, 0>;
 template struct vstd::array<no_equality, 0>;
 template struct vstd::array<no_default, 0>;
 
-int main()
+TEST(array_instantiation, run_time)
 {
     vstd::array<colour, 2> a {colour::red, colour::green};
     a.fill(colour::green);
-    VLIBCPP_TEST(a[0] == colour::green);
-    VLIBCPP_TEST(a[1] == colour::green);
+    CHECK(a[0] == colour::green);
+    CHECK(a[1] == colour::green);
 
     vstd::array<no_equality, 2> b {{{1}, {2}}};
     vstd::array<no_equality, 2> c {{{3}, {4}}};
     b.swap(c);
-    VLIBCPP_TEST_EQ(b[0].v, 3);
-    VLIBCPP_TEST_EQ(c[1].v, 2);
-
-    return vlibcpp_test::report_errors();
+    CHECK_EQ_INT(b[0].v, 3);
+    CHECK_EQ_INT(c[1].v, 2);
 }

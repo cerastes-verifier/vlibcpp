@@ -6,7 +6,7 @@
 // are named under their VLIBCPP_HAS_* macros.
 
 #include <vlibcpp/type_traits.hpp>
-#include "lightweight_test.hpp"
+#include "check.hpp"
 
 #include <cstddef>
 #include <functional>
@@ -215,18 +215,16 @@ constexpr bool (*corresponding_pointer)(int sample::*, int sample::*) noexcept {
 
 } // namespace
 
-int main()
+TEST(type_traits_names, run_time)
 {
-    VLIBCPP_TEST(is_constant_evaluated_pointer != nullptr);
-    VLIBCPP_TEST(!is_constant_evaluated_pointer());
+    CHECK(is_constant_evaluated_pointer != nullptr);
+    CHECK(!is_constant_evaluated_pointer());
 
 #if VLIBCPP_HAS_IS_POINTER_INTERCONVERTIBLE_WITH_CLASS
-    VLIBCPP_TEST(interconvertible_pointer(&sample::m));
+    CHECK(interconvertible_pointer(&sample::m));
 #endif
 
 #if VLIBCPP_HAS_IS_CORRESPONDING_MEMBER
-    VLIBCPP_TEST(corresponding_pointer(&sample::m, &sample::m));
+    CHECK(corresponding_pointer(&sample::m, &sample::m));
 #endif
-
-    return vlibcpp_test::report_errors();
 }

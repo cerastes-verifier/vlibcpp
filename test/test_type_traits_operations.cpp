@@ -5,7 +5,7 @@
 // nothrow forms), against std's over the matrix of types, and against hand-written answers.
 
 #include <vlibcpp/type_traits.hpp>
-#include "lightweight_test.hpp"
+#include "check.hpp"
 #include "type_traits_types.hpp"
 
 #include <cstddef>
@@ -286,7 +286,7 @@ static_assert(!vstd::is_trivially_assignable_v<std::string&, std::string>);
 
 } // namespace
 
-int main()
+TEST(type_traits_operations, run_time)
 {
     // The swap of the standard, found through the swappable traits' context, works as the traits say.
     adl::swappable_by_adl a {1};
@@ -294,11 +294,9 @@ int main()
 
     using std::swap;
     swap(a, b);
-    VLIBCPP_TEST_EQ(a.v, 2);
-    VLIBCPP_TEST_EQ(b.v, 1);
-    VLIBCPP_TEST(vstd::is_swappable<adl::swappable_by_adl>::value);
-    VLIBCPP_TEST(vstd::is_nothrow_swappable<adl::swappable_by_adl> {});
-    VLIBCPP_TEST(!vstd::is_swappable<adl::not_swappable_at_all>::value);
-
-    return vlibcpp_test::report_errors();
+    CHECK_EQ_INT(a.v, 2);
+    CHECK_EQ_INT(b.v, 1);
+    CHECK(vstd::is_swappable<adl::swappable_by_adl>::value);
+    CHECK(vstd::is_nothrow_swappable<adl::swappable_by_adl> {});
+    CHECK(!vstd::is_swappable<adl::not_swappable_at_all>::value);
 }

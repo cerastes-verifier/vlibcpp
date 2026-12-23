@@ -5,7 +5,7 @@
 // value of data(), begin() and end(), and what operator[], front() and back() do) is not tested here.
 
 #include <vlibcpp/array.hpp>
-#include "lightweight_test.hpp"
+#include "check.hpp"
 
 #include <algorithm>
 #include <compare>
@@ -130,29 +130,29 @@ static_assert(size_of_parameter<vstd::array<int, 0> {}>() == 0U);
 static_assert(vstd::array<no_default, 0> {}.size() == 0U);
 static_assert(vstd::array<no_default, 0> {}.empty());
 
-void test_zero()
+TEST(array_zero, zero)
 {
     zero a {};
     const zero& ca {a};
 
-    VLIBCPP_TEST_EQ(a.size(), 0U);
-    VLIBCPP_TEST_EQ(a.max_size(), 0U);
-    VLIBCPP_TEST(a.empty());
-    VLIBCPP_TEST(ca.empty());
-    VLIBCPP_TEST(a.begin() == a.end());
-    VLIBCPP_TEST(ca.begin() == ca.end());
-    VLIBCPP_TEST(a.cbegin() == a.cend());
-    VLIBCPP_TEST(a.rbegin() == a.rend());
-    VLIBCPP_TEST(ca.rbegin() == ca.rend());
-    VLIBCPP_TEST(a.crbegin() == a.crend());
-    VLIBCPP_TEST(a.end() - a.begin() == 0);
-    VLIBCPP_TEST(std::ranges::begin(a) == std::ranges::end(a));
-    VLIBCPP_TEST_EQ(std::ranges::size(a), 0U);
-    VLIBCPP_TEST(std::ranges::empty(a));
-    VLIBCPP_TEST_EQ(std::ranges::distance(a), 0);
-    VLIBCPP_TEST(std::begin(a) == std::end(a));
-    VLIBCPP_TEST(std::empty(a));
-    VLIBCPP_TEST_EQ(std::size(a), 0U);
+    CHECK_EQ_SIZE(a.size(), 0U);
+    CHECK_EQ_SIZE(a.max_size(), 0U);
+    CHECK(a.empty());
+    CHECK(ca.empty());
+    CHECK(a.begin() == a.end());
+    CHECK(ca.begin() == ca.end());
+    CHECK(a.cbegin() == a.cend());
+    CHECK(a.rbegin() == a.rend());
+    CHECK(ca.rbegin() == ca.rend());
+    CHECK(a.crbegin() == a.crend());
+    CHECK_EQ_INT(a.end() - a.begin(), 0);
+    CHECK(std::ranges::begin(a) == std::ranges::end(a));
+    CHECK_EQ_SIZE(std::ranges::size(a), 0U);
+    CHECK(std::ranges::empty(a));
+    CHECK_EQ_INT(std::ranges::distance(a), 0);
+    CHECK(std::begin(a) == std::end(a));
+    CHECK(std::empty(a));
+    CHECK_EQ_SIZE(std::size(a), 0U);
 
     // data() is unspecified, but it must be a pointer to the element type.
     static_assert(std::is_same_v<decltype(a.data()), int*>);
@@ -170,23 +170,23 @@ void test_zero()
         iterations += e;
         ++iterations;
     }
-    VLIBCPP_TEST_EQ(iterations, 0);
+    CHECK_EQ_INT(iterations, 0);
 
     // The algorithms accept the empty range.
     std::ranges::sort(a);
-    VLIBCPP_TEST(std::ranges::is_sorted(a));
-    VLIBCPP_TEST(std::ranges::find(a, 1) == a.end());
-    VLIBCPP_TEST(!std::ranges::any_of(a, [](int) { return true; }));
-    VLIBCPP_TEST(std::ranges::all_of(a, [](int) { return false; }));
-    VLIBCPP_TEST_EQ(std::ranges::count(a, 0), 0);
+    CHECK(std::ranges::is_sorted(a));
+    CHECK(std::ranges::find(a, 1) == a.end());
+    CHECK(!std::ranges::any_of(a, [](int) { return true; }));
+    CHECK(std::ranges::all_of(a, [](int) { return false; }));
+    CHECK_EQ_INT(std::ranges::count(a, 0), 0);
 }
 
-void test_zero_fill_swap_compare()
+TEST(array_zero, zero_fill_swap_compare)
 {
     zero a {};
     zero b {};
     a.fill(7);
-    VLIBCPP_TEST_EQ(a.size(), 0U);
+    CHECK_EQ_SIZE(a.size(), 0U);
 
     a.swap(b);
     vstd::swap(a, b);
@@ -194,43 +194,43 @@ void test_zero_fill_swap_compare()
         using std::swap;
         swap(a, b);
     }
-    VLIBCPP_TEST_EQ(a.size(), 0U);
-    VLIBCPP_TEST_EQ(b.size(), 0U);
+    CHECK_EQ_SIZE(a.size(), 0U);
+    CHECK_EQ_SIZE(b.size(), 0U);
 
-    VLIBCPP_TEST(a == b);
-    VLIBCPP_TEST(!(a != b));
-    VLIBCPP_TEST(!(a < b));
-    VLIBCPP_TEST(a <= b);
-    VLIBCPP_TEST(!(a > b));
-    VLIBCPP_TEST(a >= b);
-    VLIBCPP_TEST(std::is_eq(a <=> b));
+    CHECK(a == b);
+    CHECK(!(a != b));
+    CHECK(!(a < b));
+    CHECK(a <= b);
+    CHECK(!(a > b));
+    CHECK(a >= b);
+    CHECK(std::is_eq(a <=> b));
 
     // Copy and assignment of an empty array
     const zero c {a};
     zero d {};
     d = c;
-    VLIBCPP_TEST(d == c);
+    CHECK(d == c);
 
     // A class element type, which need not be default constructible or comparable for the array to be used.
     vstd::array<no_default, 0> n {};
     const vstd::array<no_default, 0> m {n};
     n = m;
     n.swap(n);
-    VLIBCPP_TEST(n.empty());
-    VLIBCPP_TEST(n.begin() == n.end());
-    VLIBCPP_TEST_EQ(n.size(), 0U);
-    VLIBCPP_TEST_EQ(m.max_size(), 0U);
+    CHECK(n.empty());
+    CHECK(n.begin() == n.end());
+    CHECK_EQ_SIZE(n.size(), 0U);
+    CHECK_EQ_SIZE(m.max_size(), 0U);
 
     vstd::array<std::string, 0> s {};
     vstd::array<std::string, 0> t {};
     s.fill("ignored");
     s.swap(t);
-    VLIBCPP_TEST(s == t);
-    VLIBCPP_TEST(s.empty());
-    VLIBCPP_TEST_EQ(s.size(), 0U);
+    CHECK(s == t);
+    CHECK(s.empty());
+    CHECK_EQ_SIZE(s.size(), 0U);
 }
 
-void test_zero_at_throws()
+TEST(array_zero, zero_at_throws)
 {
     zero a {};
     const zero& ca {a};
@@ -246,7 +246,7 @@ void test_zero_at_throws()
         threw = true;
     }
 
-    VLIBCPP_TEST(threw);
+    CHECK(threw);
 
     threw = false;
 
@@ -259,7 +259,7 @@ void test_zero_at_throws()
         threw = true;
     }
 
-    VLIBCPP_TEST(threw);
+    CHECK(threw);
 
     threw = false;
 
@@ -272,7 +272,7 @@ void test_zero_at_throws()
         threw = true;
     }
 
-    VLIBCPP_TEST(threw);
+    CHECK(threw);
 
     threw = false;
 
@@ -285,7 +285,7 @@ void test_zero_at_throws()
         threw = dynamic_cast<const std::out_of_range*>(&e) != nullptr;
     }
 
-    VLIBCPP_TEST(threw);
+    CHECK(threw);
 
     // An element type that is not default constructible
     vstd::array<no_default, 0> n {};
@@ -300,7 +300,7 @@ void test_zero_at_throws()
         threw = true;
     }
 
-    VLIBCPP_TEST(threw);
+    CHECK(threw);
 
     const vstd::array<std::string, 0> s {};
     threw = false;
@@ -314,10 +314,10 @@ void test_zero_at_throws()
         threw = true;
     }
 
-    VLIBCPP_TEST(threw);
+    CHECK(threw);
 }
 
-void test_zero_initialization()
+TEST(array_zero, zero_initialization)
 {
     // Every form of initialization of an empty array compiles and leaves it empty.
     const vstd::array<int, 0> a {};
@@ -331,23 +331,13 @@ void test_zero_initialization()
     const vstd::array<not_swappable, 0> g {};
     const vstd::array<int[2], 0> h {};
 
-    VLIBCPP_TEST(a.empty() && b.empty() && c.empty() && d.empty() && e.empty() && e2.empty());
-    VLIBCPP_TEST(f.empty() && f2.empty() && g.empty() && h.empty());
+    CHECK(a.empty() && b.empty() && c.empty() && d.empty() && e.empty() && e2.empty());
+    CHECK(f.empty() && f2.empty() && g.empty() && h.empty());
 
     // The tuple interface of an empty array has no elements: its deduction from nothing is not possible, but a copy is.
     const auto copy {a};
     static_assert(std::is_same_v<std::remove_const_t<decltype(copy)>, vstd::array<int, 0>>);
-    VLIBCPP_TEST(copy == a);
+    CHECK(copy == a);
 }
 
 } // namespace
-
-int main()
-{
-    test_zero();
-    test_zero_fill_swap_compare();
-    test_zero_at_throws();
-    test_zero_initialization();
-
-    return vlibcpp_test::report_errors();
-}

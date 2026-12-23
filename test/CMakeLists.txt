@@ -1,9 +1,11 @@
 # Part of vlibcpp, under the Apache License v2.0 with LLVM Exceptions or the Boost Software License 1.0.
 # SPDX-License-Identifier: BSL-1.0 OR Apache-2.0 WITH LLVM-exception
 #
-# vlibcpp's tests, with CTest (no Boost and no b2):
-# - run tests: quick.cpp, check_cmake_version.cpp, every test/test_*.cpp and every example/*.cpp, each built and run once
-#   per C++ standard in VLIBCPP_TEST_CXX_STANDARDS that the compiler supports, as <name>.cxx<std>;
+# vlibcpp's tests, with GoogleTest (cmake/VlibcppTestLibraries.cmake) and CTest (no Boost and no b2).  Every program is
+# built and run once per C++ standard in VLIBCPP_TEST_CXX_STANDARDS that the compiler supports:
+# - GoogleTest programs: check_cmake_version.cpp and every test/test_*.cpp.  Each TEST is the ctest test
+#   <suite>.<test>.cxx<std>;
+# - programs without it: quick.cpp and every example/*.cpp (what a user writes), as <name>.cxx<std>;
 # - header checks: every header under include/ compiles on its own (and defines its include guard), twice, and before
 #   and after the standard header of the same name; these are build targets, so a header that fails breaks the build;
 # - compile-fail tests: a program that must not compile, with the diagnostic it must produce (compile_tests/);
@@ -29,40 +31,46 @@ if(NOT standards)
                         "is supported by ${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION}")
 endif()
 
-# Sanitizers for every test program (scripts/check.sh's <compiler>-asan configs): "" (none) or "address,undefined".
-set(VLIBCPP_SANITIZE "" CACHE STRING "-fsanitize= list for the tests: empty or address,undefined")
+include(GoogleTest)
+vlibcpp_require_googletest()
 
-# The flags of every test program; consumers of vlibcpp::vlibcpp get none of them.
-add_library(vlibcpp_test_options INTERFACE)
-target_compile_options(vlibcpp_test_options INTERFACE
-        -Wall -Wextra -Werror
-        -Wsign-conversion -Wconversion -Wundef -Wold-style-cast -Wfloat-equal -Wshadow -Wcast-qual -Wcast-align
-        -Wdouble-promotion -Wformat=2
-        $<$<CXX_COMPILER_ID:GNU>:-Wlogical-op -Wstack-protector>
-        $<$<CXX_COMPILER_ID:Clang,AppleClang>:-Wnull-dereference -Wthread-safety -Wunused-lambda-capture -Wassign-enum>
-)
-if(VLIBCPP_SANITIZE)
-    target_compile_options(vlibcpp_test_options INTERFACE
-            -fsanitize=${VLIBCPP_SANITIZE} -fno-sanitize-recover=all -fno-omit-frame-pointer)
-    target_link_options(vlibcpp_test_options INTERFACE -fsanitize=${VLIBCPP_SANITIZE})
-endif()
+# main.cpp, once per standard for every GoogleTest program.
+foreach(std IN LISTS standards)
+    add_library("vlibcpp_test_main.cxx${std}" STATIC main.cpp)
+    target_link_libraries("vlibcpp_test_main.cxx${std}" PUBLIC GTest::gtest PRIVATE vlibcpp_test_options)
+    vlibcpp_set_standard("vlibcpp_test_main.cxx${std}" "${std}")
+endforeach()
 
-# vlibcpp_set_standard(<target> <std>): exactly C++<std>, without GNU extensions.
-function(vlibcpp_set_standard target std)
-    set_target_properties("${target}" PROPERTIES CXX_STANDARD "${std}" CXX_STANDARD_REQUIRED ON CXX_EXTENSIONS OFF)
+# UBSan's reports (the <compiler>-asan configs) come with a stack trace.
+set(test_properties ENVIRONMENT "UBSAN_OPTIONS=print_stacktrace=1" TIMEOUT 120)
+
+# vlibcpp_add_gtest(<name> <source>): the program <name>.cxx<std> for each standard, and a ctest test
+# <suite>.<test>.cxx<std> for each TEST(<suite>, <test>) in <source>.  Each ctest test is a process of its own.  A new
+# TEST needs no change here.
+function(vlibcpp_add_gtest name source)
+    foreach(std IN LISTS standards)
+        set(target "${name}.cxx${std}")
+        add_executable("${target}" "${source}")
+        target_link_libraries("${target}" PRIVATE vlibcpp::vlibcpp vlibcpp_test_options "vlibcpp_test_main.cxx${std}")
+        vlibcpp_set_standard("${target}" "${std}")
+        gtest_discover_tests("${target}"
+                             TEST_SUFFIX ".cxx${std}"
+                             DISCOVERY_MODE PRE_TEST
+                             DISCOVERY_TIMEOUT 60
+                             PROPERTIES ${test_properties})
+    endforeach()
 endfunction()
 
-# vlibcpp_add_run_test(<name> <source> [ARGUMENTS <argument>...]): the test <name>.cxx<std> for each standard builds
-# <source> and runs it with the arguments; it passes when the program returns 0.
+# vlibcpp_add_run_test(<name> <source>): the test <name>.cxx<std> for each standard builds <source>, a program with its
+# own main and without GoogleTest, and runs it; it passes when the program returns 0.
 function(vlibcpp_add_run_test name source)
-    cmake_parse_arguments(PARSE_ARGV 2 arg "" "" "ARGUMENTS")
     foreach(std IN LISTS standards)
         set(target "${name}.cxx${std}")
         add_executable("${target}" "${source}")
         target_link_libraries("${target}" PRIVATE vlibcpp::vlibcpp vlibcpp_test_options)
         vlibcpp_set_standard("${target}" "${std}")
-        add_test(NAME "${target}" COMMAND "${target}" ${arg_ARGUMENTS})
-        set_tests_properties("${target}" PROPERTIES ENVIRONMENT "UBSAN_OPTIONS=print_stacktrace=1" TIMEOUT 120)
+        add_test(NAME "${target}" COMMAND "${target}")
+        set_tests_properties("${target}" PROPERTIES ${test_properties})
     endforeach()
 endfunction()
 
@@ -80,17 +88,23 @@ function(vlibcpp_add_compile_fail_test name source std regex)
     set_tests_properties("${name}" PROPERTIES RESOURCE_LOCK vlibcpp_build_tree)
 endfunction()
 
-# Run tests.
-vlibcpp_add_run_test(quick quick.cpp)
-vlibcpp_add_run_test(check_cmake_version check_cmake_version.cpp ARGUMENTS "${PROJECT_VERSION}")
+# GoogleTest programs.
+vlibcpp_add_gtest(check_cmake_version check_cmake_version.cpp)
+foreach(std IN LISTS standards)
+    target_compile_definitions("check_cmake_version.cxx${std}" PRIVATE
+                               "VLIBCPP_TEST_PROJECT_VERSION=\"${PROJECT_VERSION}\"")
+endforeach()
 
 file(GLOB tests CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/test_*.cpp")
 foreach(path IN LISTS tests)
     cmake_path(GET path STEM stem)
-    vlibcpp_add_run_test("${stem}" "${path}")
+    vlibcpp_add_gtest("${stem}" "${path}")
 endforeach()
 
-# The examples, which the documentation includes (doc/modules/ROOT/examples is a link to example/).
+# Programs without GoogleTest: quick.cpp, which the consumer projects below build too, and the examples, which
+# the documentation includes (doc/modules/ROOT/examples is a link to example/).
+vlibcpp_add_run_test(quick quick.cpp)
+
 file(GLOB examples CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/example/*.cpp")
 foreach(path IN LISTS examples)
     cmake_path(GET path STEM stem)

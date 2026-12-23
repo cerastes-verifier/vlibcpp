@@ -6,7 +6,7 @@
 // is_corresponding_member.
 
 #include <vlibcpp/type_traits.hpp>
-#include "lightweight_test.hpp"
+#include "check.hpp"
 
 #include <type_traits>
 #include <version>
@@ -177,33 +177,31 @@ static_assert(vstd::is_corresponding_member(&first::b, &third::r) == std::is_cor
 
 } // namespace
 
-int main()
+TEST(type_traits_functions, run_time)
 {
     // At run time is_constant_evaluated is false; in a constant expression it is true.
-    VLIBCPP_TEST(!vstd::is_constant_evaluated());
-    VLIBCPP_TEST_EQ(run_time_which(0), 2);
-    VLIBCPP_TEST_EQ(which_evaluation(), which_evaluation());
+    CHECK(!vstd::is_constant_evaluated());
+    CHECK_EQ_INT(run_time_which(0), 2);
+    CHECK_EQ_INT(which_evaluation(), which_evaluation());
 
     bool at_run_time {vstd::is_constant_evaluated()};
-    VLIBCPP_TEST(!at_run_time);
-    VLIBCPP_TEST(vstd::is_constant_evaluated() == std::is_constant_evaluated());
+    CHECK(!at_run_time);
+    CHECK(vstd::is_constant_evaluated() == std::is_constant_evaluated());
 
     constexpr bool at_compile_time {vstd::is_constant_evaluated()};
-    VLIBCPP_TEST(at_compile_time);
+    CHECK(at_compile_time);
 
     // A constexpr variable and a plain variable differ: the first is a constant expression, the second at run time.
     constexpr int forced {which_evaluation()};
     const int not_forced {run_time_which(0)};
-    VLIBCPP_TEST_EQ(forced, 1);
-    VLIBCPP_TEST_EQ(not_forced, 2);
+    CHECK_EQ_INT(forced, 1);
+    CHECK_EQ_INT(not_forced, 2);
 
 #if VLIBCPP_HAS_IS_CORRESPONDING_MEMBER
     // The constexpr functions also run at run time.
-    VLIBCPP_TEST(vstd::is_corresponding_member(&first::a, &second::c));
-    VLIBCPP_TEST(!vstd::is_corresponding_member(&first::a, &second::d));
-    VLIBCPP_TEST(vstd::is_pointer_interconvertible_with_class(&first::a));
-    VLIBCPP_TEST(!vstd::is_pointer_interconvertible_with_class(&first::b));
+    CHECK(vstd::is_corresponding_member(&first::a, &second::c));
+    CHECK(!vstd::is_corresponding_member(&first::a, &second::d));
+    CHECK(vstd::is_pointer_interconvertible_with_class(&first::a));
+    CHECK(!vstd::is_pointer_interconvertible_with_class(&first::b));
 #endif
-
-    return vlibcpp_test::report_errors();
 }

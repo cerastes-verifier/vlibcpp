@@ -8,7 +8,7 @@
 // answers.
 
 #include <vlibcpp/type_traits.hpp>
-#include "lightweight_test.hpp"
+#include "check.hpp"
 #include "type_traits_types.hpp"
 
 #include <cstddef>
@@ -387,16 +387,14 @@ static_assert(!has_invoke_result<overloaded&, const char*>);
 
 } // namespace
 
-int main()
+TEST(type_traits_invoke, run_time)
 {
     // Called at run time, the traits' answers hold: the result type of what is called is the type invoke_result gives.
     const auto closure = [](int x) { return x + 1; };
     using closure_type = decltype(closure);
-    VLIBCPP_TEST((std::is_same_v<vstd::invoke_result_t<closure_type, int>, int>));
-    VLIBCPP_TEST_EQ(std::invoke(closure, 2), 3);
-    VLIBCPP_TEST((vstd::is_invocable<closure_type, int>::value));
-    VLIBCPP_TEST((!vstd::is_invocable<closure_type>::value));
-    VLIBCPP_TEST((vstd::is_nothrow_invocable<closure_type, int> {} == false));
-
-    return vlibcpp_test::report_errors();
+    CHECK((std::is_same_v<vstd::invoke_result_t<closure_type, int>, int>));
+    CHECK_EQ_INT(std::invoke(closure, 2), 3);
+    CHECK((vstd::is_invocable<closure_type, int>::value));
+    CHECK((!vstd::is_invocable<closure_type>::value));
+    CHECK((vstd::is_nothrow_invocable<closure_type, int> {} == false));
 }

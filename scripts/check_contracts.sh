@@ -5,11 +5,12 @@
 # scripts/check_contracts.sh [file]...
 # Runs cerastes's front end over each file named (every test/test_*.cpp and example/*.cpp when none is named), as C++20
 # (or the standard in VLIBCPP_CONTRACTS_STD: c++20, c++23 or c++26), with -I include -I test and the directory of
-# <cerastes.h>.  Code only a later standard compiles (C++23 and C++26 traits) is checked only with that standard.  GCC and Clang never read the CERASTES_* contracts (the
-# macros expand to nothing), so the front end is what parses and type-checks them: a file passes when the front end
-# exits 0 and reports no warning in vlibcpp's headers (include/): cerastes verify makes some of the front end's warnings
-# errors, such as an unrecognized pragma.  Warnings in the tests and examples themselves are not checked.  It prints the
-# front end's output for each file that fails, and exits nonzero if any file failed.
+# <cerastes.h>.  Code only a later standard compiles (C++23 and C++26 traits) is checked only with that standard.  GCC
+# and Clang never read the CERASTES_* contracts (the macros expand to nothing), so the front end is what parses and
+# type-checks them: a file passes when the front end exits 0 and reports no warning in vlibcpp's headers (include/):
+# cerastes verify makes some of the front end's warnings errors, such as an unrecognized pragma.  Warnings in the tests
+# and examples themselves are not checked.  It needs no GoogleTest: test/check.hpp leaves it out under the front end.
+# It prints the front end's output for each file that fails, and exits nonzero if any file failed.
 #
 # The cerastes checkout is CERASTES_ROOT, or ../cerastes.  It must be built (scripts/bootstrap.sh in it).
 # <cerastes.h> comes from VLIBCPP_CERASTES_INCLUDE_DIR, or <the checkout>/include.

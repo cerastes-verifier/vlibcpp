@@ -6,7 +6,7 @@
 // std::array.
 
 #include <vlibcpp/array.hpp>
-#include "lightweight_test.hpp"
+#include "check.hpp"
 
 #include <algorithm>
 #include <compare>
@@ -132,7 +132,7 @@ constexpr bool constant_comparisons()
 
 static_assert(constant_comparisons());
 
-void test_integer_comparisons()
+TEST(array_nonmembers, integer_comparisons)
 {
     const int3 a {1, 2, 3};
     const int3 same {1, 2, 3};
@@ -140,73 +140,73 @@ void test_integer_comparisons()
     const int3 differs_first {0, 9, 9};
     const int3 differs_middle {1, 3, 0};
 
-    VLIBCPP_TEST(a == same);
-    VLIBCPP_TEST(!(a != same));
-    VLIBCPP_TEST(!(a < same));
-    VLIBCPP_TEST(a <= same);
-    VLIBCPP_TEST(!(a > same));
-    VLIBCPP_TEST(a >= same);
-    VLIBCPP_TEST(std::is_eq(a <=> same));
-    VLIBCPP_TEST((a <=> same) == std::strong_ordering::equal);
+    CHECK(a == same);
+    CHECK(!(a != same));
+    CHECK(!(a < same));
+    CHECK(a <= same);
+    CHECK(!(a > same));
+    CHECK(a >= same);
+    CHECK(std::is_eq(a <=> same));
+    CHECK((a <=> same) == std::strong_ordering::equal);
 
-    VLIBCPP_TEST(!(a == differs_last));
-    VLIBCPP_TEST(a != differs_last);
-    VLIBCPP_TEST(a < differs_last);
-    VLIBCPP_TEST(a <= differs_last);
-    VLIBCPP_TEST(!(a > differs_last));
-    VLIBCPP_TEST(!(a >= differs_last));
-    VLIBCPP_TEST((a <=> differs_last) == std::strong_ordering::less);
+    CHECK(!(a == differs_last));
+    CHECK(a != differs_last);
+    CHECK(a < differs_last);
+    CHECK(a <= differs_last);
+    CHECK(!(a > differs_last));
+    CHECK(!(a >= differs_last));
+    CHECK((a <=> differs_last) == std::strong_ordering::less);
 
-    VLIBCPP_TEST(a > differs_first);
-    VLIBCPP_TEST(a >= differs_first);
-    VLIBCPP_TEST(!(a < differs_first));
-    VLIBCPP_TEST(!(a <= differs_first));
-    VLIBCPP_TEST(a != differs_first);
-    VLIBCPP_TEST((a <=> differs_first) == std::strong_ordering::greater);
+    CHECK(a > differs_first);
+    CHECK(a >= differs_first);
+    CHECK(!(a < differs_first));
+    CHECK(!(a <= differs_first));
+    CHECK(a != differs_first);
+    CHECK((a <=> differs_first) == std::strong_ordering::greater);
 
     // The first difference decides, whatever follows it
-    VLIBCPP_TEST(a < differs_middle);
-    VLIBCPP_TEST(differs_middle > a);
-    VLIBCPP_TEST((differs_middle <=> a) == std::strong_ordering::greater);
+    CHECK(a < differs_middle);
+    CHECK(differs_middle > a);
+    CHECK((differs_middle <=> a) == std::strong_ordering::greater);
 
     const vstd::array<int, 1> one {5};
     const vstd::array<int, 1> other {6};
-    VLIBCPP_TEST(one < other);
-    VLIBCPP_TEST(one != other);
-    VLIBCPP_TEST(one == one);
+    CHECK(one < other);
+    CHECK(one != other);
+    CHECK(one == one);
 }
 
-void test_other_element_comparisons()
+TEST(array_nonmembers, other_element_comparisons)
 {
     // A class type with a non-trivial copy
     const vstd::array<std::string, 2> s {"abc", "def"};
     const vstd::array<std::string, 2> t {"abc", "def"};
     const vstd::array<std::string, 2> u {"abc", "deg"};
-    VLIBCPP_TEST(s == t);
-    VLIBCPP_TEST(s != u);
-    VLIBCPP_TEST(s < u);
-    VLIBCPP_TEST(u >= s);
-    VLIBCPP_TEST(std::is_lt(s <=> u));
-    VLIBCPP_TEST(std::is_eq(s <=> t));
+    CHECK(s == t);
+    CHECK(s != u);
+    CHECK(s < u);
+    CHECK(u >= s);
+    CHECK(std::is_lt(s <=> u));
+    CHECK(std::is_eq(s <=> t));
 
     // Only operator<: the weak ordering of synth-three-way
     const vstd::array<less_only, 3> a {{{1}, {2}, {3}}};
     const vstd::array<less_only, 3> b {{{1}, {2}, {3}}};
     const vstd::array<less_only, 3> c {{{1}, {2}, {4}}};
     const vstd::array<less_only, 3> d {{{0}, {9}, {9}}};
-    VLIBCPP_TEST((a <=> b) == std::weak_ordering::equivalent);
-    VLIBCPP_TEST((a <=> c) == std::weak_ordering::less);
-    VLIBCPP_TEST((c <=> a) == std::weak_ordering::greater);
-    VLIBCPP_TEST((a <=> d) == std::weak_ordering::greater);
-    VLIBCPP_TEST(a < c);
-    VLIBCPP_TEST(a <= c);
-    VLIBCPP_TEST(a <= b);
-    VLIBCPP_TEST(a >= b);
-    VLIBCPP_TEST(c > a);
-    VLIBCPP_TEST(c >= a);
-    VLIBCPP_TEST(!(a < b));
-    VLIBCPP_TEST(!(a > b));
-    VLIBCPP_TEST(d < a);
+    CHECK((a <=> b) == std::weak_ordering::equivalent);
+    CHECK((a <=> c) == std::weak_ordering::less);
+    CHECK((c <=> a) == std::weak_ordering::greater);
+    CHECK((a <=> d) == std::weak_ordering::greater);
+    CHECK(a < c);
+    CHECK(a <= c);
+    CHECK(a <= b);
+    CHECK(a >= b);
+    CHECK(c > a);
+    CHECK(c >= a);
+    CHECK(!(a < b));
+    CHECK(!(a > b));
+    CHECK(d < a);
 
     // Doubles, with and without a NaN
     const double nan {std::numeric_limits<double>::quiet_NaN()};
@@ -218,63 +218,63 @@ void test_other_element_comparisons()
     const double2 n3 {2.0, nan};
     const double2 n4 {nan, 0.0};
 
-    VLIBCPP_TEST(p == q);
-    VLIBCPP_TEST(!(p != q));
-    VLIBCPP_TEST(p < r);
-    VLIBCPP_TEST(std::is_lt(p <=> r));
-    VLIBCPP_TEST(std::is_eq(p <=> q));
-    VLIBCPP_TEST((p <=> q) == std::partial_ordering::equivalent);
-    VLIBCPP_TEST((p <=> r) == std::partial_ordering::less);
-    VLIBCPP_TEST((r <=> p) == std::partial_ordering::greater);
+    CHECK(p == q);
+    CHECK(!(p != q));
+    CHECK(p < r);
+    CHECK(std::is_lt(p <=> r));
+    CHECK(std::is_eq(p <=> q));
+    CHECK((p <=> q) == std::partial_ordering::equivalent);
+    CHECK((p <=> r) == std::partial_ordering::less);
+    CHECK((r <=> p) == std::partial_ordering::greater);
 
-    VLIBCPP_TEST((n1 <=> n2) == std::partial_ordering::unordered);
-    VLIBCPP_TEST((n1 <=> p) == std::partial_ordering::unordered);
-    VLIBCPP_TEST((n4 <=> p) == std::partial_ordering::unordered);
-    VLIBCPP_TEST(!std::is_eq(n1 <=> n2));
-    VLIBCPP_TEST(!std::is_lt(n1 <=> n2));
-    VLIBCPP_TEST(!std::is_gt(n1 <=> n2));
-    VLIBCPP_TEST(!std::is_lteq(n1 <=> n2));
-    VLIBCPP_TEST(!std::is_gteq(n1 <=> n2));
-    VLIBCPP_TEST(std::is_neq(n1 <=> n2));
-    VLIBCPP_TEST(!(n1 == n2));
-    VLIBCPP_TEST(n1 != n2);
-    VLIBCPP_TEST(!(n1 < n2));
-    VLIBCPP_TEST(!(n1 <= n2));
-    VLIBCPP_TEST(!(n1 > n2));
-    VLIBCPP_TEST(!(n1 >= n2));
+    CHECK((n1 <=> n2) == std::partial_ordering::unordered);
+    CHECK((n1 <=> p) == std::partial_ordering::unordered);
+    CHECK((n4 <=> p) == std::partial_ordering::unordered);
+    CHECK(!std::is_eq(n1 <=> n2));
+    CHECK(!std::is_lt(n1 <=> n2));
+    CHECK(!std::is_gt(n1 <=> n2));
+    CHECK(!std::is_lteq(n1 <=> n2));
+    CHECK(!std::is_gteq(n1 <=> n2));
+    CHECK(std::is_neq(n1 <=> n2));
+    CHECK(!(n1 == n2));
+    CHECK(n1 != n2);
+    CHECK(!(n1 < n2));
+    CHECK(!(n1 <= n2));
+    CHECK(!(n1 > n2));
+    CHECK(!(n1 >= n2));
 
     // A difference before the NaN decides: the NaN is never reached.
-    VLIBCPP_TEST(std::is_lt(n1 <=> n3));
-    VLIBCPP_TEST(n1 < n3);
-    VLIBCPP_TEST(n3 > n1);
-    VLIBCPP_TEST(!(n1 == n3));
+    CHECK(std::is_lt(n1 <=> n3));
+    CHECK(n1 < n3);
+    CHECK(n3 > n1);
+    CHECK(!(n1 == n3));
 
     // An array holding a NaN is not equal to itself.
-    VLIBCPP_TEST(!(n1 == n1));
+    CHECK(!(n1 == n1));
 
     // Different elements of an array of arrays are not compared with ==, but the array of arrays of arrays is.
     const vstd::array<vstd::array<int, 2>, 2> m1 {{{1, 2}, {3, 4}}};
     const vstd::array<vstd::array<int, 2>, 2> m2 {{{1, 2}, {3, 5}}};
-    VLIBCPP_TEST(m1 != m2);
-    VLIBCPP_TEST(m1 < m2);
-    VLIBCPP_TEST(m1 == m1);
+    CHECK(m1 != m2);
+    CHECK(m1 < m2);
+    CHECK(m1 == m1);
 
     // N == 0
     const vstd::array<std::string, 0> e1 {};
     const vstd::array<std::string, 0> e2 {};
-    VLIBCPP_TEST(e1 == e2);
-    VLIBCPP_TEST(!(e1 != e2));
-    VLIBCPP_TEST(!(e1 < e2));
-    VLIBCPP_TEST(e1 <= e2);
-    VLIBCPP_TEST(!(e1 > e2));
-    VLIBCPP_TEST(e1 >= e2);
-    VLIBCPP_TEST(std::is_eq(e1 <=> e2));
+    CHECK(e1 == e2);
+    CHECK(!(e1 != e2));
+    CHECK(!(e1 < e2));
+    CHECK(e1 <= e2);
+    CHECK(!(e1 > e2));
+    CHECK(e1 >= e2);
+    CHECK(std::is_eq(e1 <=> e2));
 
     // Const elements
     const vstd::array<const int, 2> ci {1, 2};
     const vstd::array<const int, 2> cj {1, 3};
-    VLIBCPP_TEST(ci != cj);
-    VLIBCPP_TEST(ci < cj);
+    CHECK(ci != cj);
+    CHECK(ci < cj);
 }
 
 // swap
@@ -322,41 +322,41 @@ constexpr bool constant_swap()
 
 static_assert(constant_swap());
 
-void test_swap()
+TEST(array_nonmembers, swap)
 {
     vstd::array<int, 3> a {1, 2, 3};
     vstd::array<int, 3> b {4, 5, 6};
 
     vstd::swap(a, b);
-    VLIBCPP_TEST_EQ(a[0], 4);
-    VLIBCPP_TEST_EQ(a[1], 5);
-    VLIBCPP_TEST_EQ(a[2], 6);
-    VLIBCPP_TEST_EQ(b[0], 1);
-    VLIBCPP_TEST_EQ(b[1], 2);
-    VLIBCPP_TEST_EQ(b[2], 3);
+    CHECK_EQ_INT(a[0], 4);
+    CHECK_EQ_INT(a[1], 5);
+    CHECK_EQ_INT(a[2], 6);
+    CHECK_EQ_INT(b[0], 1);
+    CHECK_EQ_INT(b[1], 2);
+    CHECK_EQ_INT(b[2], 3);
 
     {
         using std::swap;
         swap(a, b);
     }
 
-    VLIBCPP_TEST_EQ(a[0], 1);
-    VLIBCPP_TEST_EQ(b[2], 6);
+    CHECK_EQ_INT(a[0], 1);
+    CHECK_EQ_INT(b[2], 6);
 
     std::ranges::swap(a, b);
-    VLIBCPP_TEST_EQ(a[0], 4);
-    VLIBCPP_TEST_EQ(b[0], 1);
+    CHECK_EQ_INT(a[0], 4);
+    CHECK_EQ_INT(b[0], 1);
 
     vstd::swap(a, a);
-    VLIBCPP_TEST_EQ(a[0], 4);
-    VLIBCPP_TEST_EQ(a[2], 6);
+    CHECK_EQ_INT(a[0], 4);
+    CHECK_EQ_INT(a[2], 6);
 
     // Class elements
     vstd::array<std::string, 2> s {"left", "L"};
     vstd::array<std::string, 2> t {"right", "R"};
     vstd::swap(s, t);
-    VLIBCPP_TEST_EQ(s[0], "right");
-    VLIBCPP_TEST_EQ(t[1], "L");
+    CHECK_EQ_STR(s[0], "right");
+    CHECK_EQ_STR(t[1], "L");
 
     // An element with its own swap, found by argument-dependent lookup: it is called once per element, member or not.
     vstd::array<counted, 3> x {{{1}, {2}, {3}}};
@@ -364,23 +364,23 @@ void test_swap()
 
     counted_swaps = 0;
     vstd::swap(x, y);
-    VLIBCPP_TEST_EQ(counted_swaps, 3);
-    VLIBCPP_TEST_EQ(x[0].v, 4);
-    VLIBCPP_TEST_EQ(x[2].v, 6);
-    VLIBCPP_TEST_EQ(y[1].v, 2);
+    CHECK_EQ_INT(counted_swaps, 3);
+    CHECK_EQ_INT(x[0].v, 4);
+    CHECK_EQ_INT(x[2].v, 6);
+    CHECK_EQ_INT(y[1].v, 2);
 
     counted_swaps = 0;
     x.swap(y);
-    VLIBCPP_TEST_EQ(counted_swaps, 3);
-    VLIBCPP_TEST_EQ(x[0].v, 1);
-    VLIBCPP_TEST_EQ(y[2].v, 6);
+    CHECK_EQ_INT(counted_swaps, 3);
+    CHECK_EQ_INT(x[0].v, 1);
+    CHECK_EQ_INT(y[2].v, 6);
 
     // A swap that may throw
     vstd::array<may_throw_swap, 2> m {{{1}, {2}}};
     vstd::array<may_throw_swap, 2> n {{{3}, {4}}};
     vstd::swap(m, n);
-    VLIBCPP_TEST_EQ(m[0].v, 3);
-    VLIBCPP_TEST_EQ(n[1].v, 2);
+    CHECK_EQ_INT(m[0].v, 3);
+    CHECK_EQ_INT(n[1].v, 2);
 
     // Move-only elements
     vstd::array<std::unique_ptr<int>, 2> p {};
@@ -388,9 +388,9 @@ void test_swap()
     p[0] = std::make_unique<int>(1);
     q[1] = std::make_unique<int>(2);
     vstd::swap(p, q);
-    VLIBCPP_TEST(p[0] == nullptr);
-    VLIBCPP_TEST_EQ(*p[1], 2);
-    VLIBCPP_TEST_EQ(*q[0], 1);
+    CHECK(p[0] == nullptr);
+    CHECK_EQ_INT(*p[1], 2);
+    CHECK_EQ_INT(*q[0], 1);
 }
 
 // to_array
@@ -425,36 +425,36 @@ static_assert(std::is_same_v<decltype(vstd::to_array({1.0, 2.0})), vstd::array<d
 
 } // namespace to_array_checks
 
-void test_to_array()
+TEST(array_nonmembers, to_array)
 {
     int lv[4] {1, 2, 3, 4};
     const auto a {vstd::to_array(lv)};
     static_assert(std::is_same_v<std::remove_const_t<decltype(a)>, vstd::array<int, 4>>);
-    VLIBCPP_TEST_EQ(a[0], 1);
-    VLIBCPP_TEST_EQ(a[3], 4);
+    CHECK_EQ_INT(a[0], 1);
+    CHECK_EQ_INT(a[3], 4);
 
     // A copy: changing the source leaves the array alone.
     lv[0] = 100;
-    VLIBCPP_TEST_EQ(a[0], 1);
+    CHECK_EQ_INT(a[0], 1);
 
     const int cl[3] {7, 8, 9};
     const auto b {vstd::to_array(cl)};
     static_assert(std::is_same_v<std::remove_const_t<decltype(b)>, vstd::array<int, 3>>);
-    VLIBCPP_TEST_EQ(b[2], 9);
+    CHECK_EQ_INT(b[2], 9);
 
     // A string literal: the terminating null is an element, and const is removed.
     const auto s {vstd::to_array("abc")};
     static_assert(std::is_same_v<std::remove_const_t<decltype(s)>, vstd::array<char, 4>>);
-    VLIBCPP_TEST_EQ(s.size(), 4U);
-    VLIBCPP_TEST_EQ(s[0], 'a');
-    VLIBCPP_TEST_EQ(s[2], 'c');
-    VLIBCPP_TEST_EQ(s[3], '\0');
-    VLIBCPP_TEST_CSTR_EQ(s.data(), "abc");
+    CHECK_EQ_SIZE(s.size(), 4U);
+    CHECK_EQ_INT(s[0], 'a');
+    CHECK_EQ_INT(s[2], 'c');
+    CHECK_EQ_INT(s[3], '\0');
+    CHECK_EQ_STR(s.data(), "abc");
 
     auto w {vstd::to_array(L"hi")};
     static_assert(std::is_same_v<decltype(w), vstd::array<wchar_t, 3>>);
     w[0] = L'H';
-    VLIBCPP_TEST(w[0] == L'H');
+    CHECK(w[0] == L'H');
 
     // A braced list (an rvalue array), with and without the element type
     const auto d {vstd::to_array({1, 2, 3})};
@@ -463,42 +463,42 @@ void test_to_array()
     static_assert(std::is_same_v<std::remove_const_t<decltype(d)>, vstd::array<int, 3>>);
     static_assert(std::is_same_v<std::remove_const_t<decltype(e)>, vstd::array<long, 3>>);
     static_assert(std::is_same_v<std::remove_const_t<decltype(f)>, vstd::array<std::string, 2>>);
-    VLIBCPP_TEST_EQ(d[2], 3);
-    VLIBCPP_TEST_EQ(e[1], 2L);
-    VLIBCPP_TEST_EQ(f[1], "bc");
+    CHECK_EQ_INT(d[2], 3);
+    CHECK_EQ_INT(e[1], 2L);
+    CHECK_EQ_STR(f[1], "bc");
 
     // Class elements, copied from an lvalue array
     const std::string strings[2] {"copied", "also"};
     const auto g {vstd::to_array(strings)};
-    VLIBCPP_TEST_EQ(g[0], "copied");
-    VLIBCPP_TEST_EQ(strings[0], "copied");
+    CHECK_EQ_STR(g[0], "copied");
+    CHECK_EQ_STR(strings[0], "copied");
 
     // An rvalue array moves its elements
     std::string movable[2] {"a string that is long enough to leave the small buffer", "another long string, too"};
     const auto h {vstd::to_array(std::move(movable))};
-    VLIBCPP_TEST_EQ(h[0], "a string that is long enough to leave the small buffer");
-    VLIBCPP_TEST_EQ(h[1], "another long string, too");
-    VLIBCPP_TEST(movable[0].empty());
-    VLIBCPP_TEST(movable[1].empty());
+    CHECK_EQ_STR(h[0], "a string that is long enough to leave the small buffer");
+    CHECK_EQ_STR(h[1], "another long string, too");
+    CHECK(movable[0].empty());
+    CHECK(movable[1].empty());
 
     // Move-only elements: only the rvalue overload applies.
     std::unique_ptr<int> owners[2] {std::make_unique<int>(1), std::make_unique<int>(2)};
     const auto moved {vstd::to_array(std::move(owners))};
     static_assert(std::is_same_v<std::remove_const_t<decltype(moved)>, vstd::array<std::unique_ptr<int>, 2>>);
-    VLIBCPP_TEST(owners[0] == nullptr);
-    VLIBCPP_TEST(owners[1] == nullptr);
-    VLIBCPP_TEST_EQ(*moved[0], 1);
-    VLIBCPP_TEST_EQ(*moved[1], 2);
+    CHECK(owners[0] == nullptr);
+    CHECK(owners[1] == nullptr);
+    CHECK_EQ_INT(*moved[0], 1);
+    CHECK_EQ_INT(*moved[1], 2);
 
     const auto from_list {
         vstd::to_array({std::make_unique<int>(5), std::make_unique<int>(6), std::make_unique<int>(7)})};
     static_assert(std::is_same_v<std::remove_const_t<decltype(from_list)>, vstd::array<std::unique_ptr<int>, 3>>);
-    VLIBCPP_TEST_EQ(*from_list[0], 5);
-    VLIBCPP_TEST_EQ(*from_list[2], 7);
+    CHECK_EQ_INT(*from_list[0], 5);
+    CHECK_EQ_INT(*from_list[2], 7);
 
     // The result compares as the array of the same elements
-    VLIBCPP_TEST(vstd::to_array({1, 2, 3}) == (vstd::array<int, 3> {1, 2, 3}));
-    VLIBCPP_TEST(vstd::to_array({1, 2, 3}) < (vstd::array<int, 3> {1, 2, 4}));
+    CHECK(vstd::to_array({1, 2, 3}) == (vstd::array<int, 3> {1, 2, 3}));
+    CHECK(vstd::to_array({1, 2, 3}) < (vstd::array<int, 3> {1, 2, 4}));
 }
 
 // get, tuple_size and tuple_element
@@ -554,84 +554,84 @@ constexpr bool constant_get()
 
 static_assert(constant_get());
 
-void test_get_and_tuple_interface()
+TEST(array_nonmembers, get_and_tuple_interface)
 {
     vstd::array<int, 3> a {1, 2, 3};
     const vstd::array<int, 3>& ca {a};
 
-    VLIBCPP_TEST_EQ(vstd::get<0>(a), 1);
-    VLIBCPP_TEST_EQ(vstd::get<1>(a), 2);
-    VLIBCPP_TEST_EQ(vstd::get<2>(a), 3);
-    VLIBCPP_TEST_EQ(vstd::get<2>(ca), 3);
-    VLIBCPP_TEST(&vstd::get<1>(a) == &a[1]);
-    VLIBCPP_TEST(&vstd::get<1>(ca) == &a[1]);
+    CHECK_EQ_INT(vstd::get<0>(a), 1);
+    CHECK_EQ_INT(vstd::get<1>(a), 2);
+    CHECK_EQ_INT(vstd::get<2>(a), 3);
+    CHECK_EQ_INT(vstd::get<2>(ca), 3);
+    CHECK_EQ_PTR(&vstd::get<1>(a), &a[1]);
+    CHECK_EQ_PTR(&vstd::get<1>(ca), &a[1]);
 
     vstd::get<1>(a) = 20;
-    VLIBCPP_TEST_EQ(a[1], 20);
+    CHECK_EQ_INT(a[1], 20);
 
     int&& rv {vstd::get<0>(std::move(a))};
-    VLIBCPP_TEST(&rv == &a[0]);
+    CHECK_EQ_PTR(&rv, &a[0]);
     const int&& crv {vstd::get<2>(std::move(ca))};
-    VLIBCPP_TEST(&crv == &a[2]);
+    CHECK_EQ_PTR(&crv, &a[2]);
 
     // An rvalue array's element can be moved from
     vstd::array<std::string, 2> s {"a long string, far beyond the small buffer of any string", "b"};
     const std::string taken {vstd::get<0>(std::move(s))};
-    VLIBCPP_TEST_EQ(taken, "a long string, far beyond the small buffer of any string");
-    VLIBCPP_TEST(s[0].empty());
-    VLIBCPP_TEST_EQ(s[1], "b");
+    CHECK_EQ_STR(taken, "a long string, far beyond the small buffer of any string");
+    CHECK(s[0].empty());
+    CHECK_EQ_STR(s[1], "b");
 
     vstd::array<std::unique_ptr<int>, 1> u {};
     u[0] = std::make_unique<int>(3);
     const std::unique_ptr<int> v {vstd::get<0>(std::move(u))};
-    VLIBCPP_TEST_EQ(*v, 3);
-    VLIBCPP_TEST(u[0] == nullptr);
+    CHECK_EQ_INT(*v, 3);
+    CHECK(u[0] == nullptr);
 }
 
-void test_structured_bindings()
+TEST(array_nonmembers, structured_bindings)
 {
     vstd::array<int, 3> a {1, 2, 3};
 
     // By value: copies, so writing leaves the array alone.
     {
         auto [x, y, z] = a;
-        VLIBCPP_TEST_EQ(x, 1);
-        VLIBCPP_TEST_EQ(y, 2);
-        VLIBCPP_TEST_EQ(z, 3);
+        CHECK_EQ_INT(x, 1);
+        CHECK_EQ_INT(y, 2);
+        CHECK_EQ_INT(z, 3);
         x = 100;
-        VLIBCPP_TEST_EQ(a[0], 1);
-        VLIBCPP_TEST_EQ(x, 100);
-        VLIBCPP_TEST(&x != &a[0]);
+        CHECK_EQ_INT(a[0], 1);
+        CHECK_EQ_INT(x, 100);
+        CHECK(&x != &a[0]);
     }
 
     // By reference: writing goes through.
     {
         auto& [x, y, z] = a;
-        VLIBCPP_TEST(&x == &a[0]);
-        VLIBCPP_TEST(&z == &a[2]);
+        CHECK_EQ_PTR(&x, &a[0]);
+        CHECK_EQ_PTR(&z, &a[2]);
         x = 10;
         y = 20;
         z = 30;
-        VLIBCPP_TEST_EQ(a[0], 10);
-        VLIBCPP_TEST_EQ(a[1], 20);
-        VLIBCPP_TEST_EQ(a[2], 30);
+        CHECK_EQ_INT(a[0], 10);
+        CHECK_EQ_INT(a[1], 20);
+        CHECK_EQ_INT(a[2], 30);
     }
 
     // By const reference
     {
         const auto& [x, y, z] = a;
-        VLIBCPP_TEST_EQ(x + y + z, 60);
+        CHECK_EQ_INT(x + y + z, 60);
         static_assert(std::is_same_v<decltype(x), const int>);
-        VLIBCPP_TEST(&y == &a[1]);
+        CHECK_EQ_PTR(&y, &a[1]);
     }
 
     // By forwarding reference to an rvalue
     {
         auto&& [x, y, z] = vstd::array<int, 3> {7, 8, 9};
-        VLIBCPP_TEST_EQ(x, 7);
-        VLIBCPP_TEST_EQ(z, 9);
+        CHECK_EQ_INT(x, 7);
+        CHECK_EQ_INT(z, 9);
         x = 70;
-        VLIBCPP_TEST_EQ(x + y, 78);
+        CHECK_EQ_INT(x + y, 78);
     }
 
     // The types of the names
@@ -640,13 +640,13 @@ void test_structured_bindings()
         auto& [p, q] = s;
         static_assert(std::is_same_v<decltype(p), std::string>);
         p += "!";
-        VLIBCPP_TEST_EQ(s[0], "first!");
-        VLIBCPP_TEST_EQ(q, "second");
+        CHECK_EQ_STR(s[0], "first!");
+        CHECK_EQ_STR(q, "second");
 
         const vstd::array<double, 2> d {1.5, 2.5};
         const auto& [m, n] = d;
         static_assert(std::is_same_v<decltype(m), const double>);
-        VLIBCPP_TEST(m < n);
+        CHECK(m < n);
     }
 
     // One element
@@ -654,7 +654,7 @@ void test_structured_bindings()
         vstd::array<int, 1> one {4};
         auto& [only] = one;
         only = 5;
-        VLIBCPP_TEST_EQ(one[0], 5);
+        CHECK_EQ_INT(one[0], 5);
     }
 }
 
@@ -673,25 +673,25 @@ static_assert(deduced_chars.back() == 'b');
 static_assert(vstd::array {1, 2, 3, 4, 5}.size() == 5U);
 static_assert(std::is_same_v<decltype(vstd::array {1U}), vstd::array<unsigned, 1>>);
 
-void test_deduction()
+TEST(array_nonmembers, deduction)
 {
     vstd::array a {1, 2, 3};
     static_assert(std::is_same_v<decltype(a), vstd::array<int, 3>>);
-    VLIBCPP_TEST_EQ(a.size(), 3U);
-    VLIBCPP_TEST_EQ(a[0], 1);
-    VLIBCPP_TEST_EQ(a.back(), 3);
+    CHECK_EQ_SIZE(a.size(), 3U);
+    CHECK_EQ_INT(a[0], 1);
+    CHECK_EQ_INT(a.back(), 3);
 
     vstd::array b = {1.5, 2.5};
     static_assert(std::is_same_v<decltype(b), vstd::array<double, 2>>);
 
     vstd::array c {std::string {"x"}};
     static_assert(std::is_same_v<decltype(c), vstd::array<std::string, 1>>);
-    VLIBCPP_TEST_EQ(c[0], "x");
+    CHECK_EQ_STR(c[0], "x");
 
     // Arguments are deduced by value, so an array of const char* and not of arrays of char
     vstd::array d {"ab", "cd", "ef"};
     static_assert(std::is_same_v<decltype(d), vstd::array<const char*, 3>>);
-    VLIBCPP_TEST_CSTR_EQ(d[1], "cd");
+    CHECK_EQ_STR(d[1], "cd");
 
     const int k {5};
     vstd::array e {k, k};
@@ -702,24 +702,11 @@ void test_deduction()
     vstd::array f {i, j};
     static_assert(std::is_same_v<decltype(f), vstd::array<int, 2>>);
     f[0] = 9;
-    VLIBCPP_TEST_EQ(i, 1);
+    CHECK_EQ_INT(i, 1);
 
     vstd::array g {std::make_unique<int>(1), std::make_unique<int>(2)};
     static_assert(std::is_same_v<decltype(g), vstd::array<std::unique_ptr<int>, 2>>);
-    VLIBCPP_TEST_EQ(*g[1], 2);
+    CHECK_EQ_INT(*g[1], 2);
 }
 
 } // namespace
-
-int main()
-{
-    test_integer_comparisons();
-    test_other_element_comparisons();
-    test_swap();
-    test_to_array();
-    test_get_and_tuple_interface();
-    test_structured_bindings();
-    test_deduction();
-
-    return vlibcpp_test::report_errors();
-}

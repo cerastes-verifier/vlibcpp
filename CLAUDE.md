@@ -33,14 +33,20 @@ limitations"); check `../cerastes/plan.md` before assuming what cerastes reads.
 
 - `scripts/check.sh` configures, builds and tests with both of this platform's CI compilers, in `build/gcc` and
   `build/clang`. `scripts/check.sh clang` (or `gcc`) runs one. `<cc>-asan` adds AddressSanitizer and UBSan
-  (RelWithDebInfo, in `build/<cc>-asan`); `scripts/check.sh all` runs all four. The CMake option is `VLIBCPP_SANITIZE`.
+  (RelWithDebInfo, in `build/<cc>-asan`), and `<cc>-bench` is Release with the benchmarks; `scripts/check.sh all` runs
+  all six. The CMake options are `VLIBCPP_SANITIZE` and `VLIBCPP_BENCHMARKS`.
   The compilers are fixed per platform in the script:
   - Linux: `g++-16`, and `clang++-21` with `-stdlib=libc++` (cerastes's Linux front end reads libc++ 21). `clang-asan`
     needs Ubuntu's `libclang-rt-21-dev`, which CI installs.
   - macOS: Homebrew's `g++-16`, and the Command Line Tools' `clang++`.
 - Every run test is built and run once per standard in `VLIBCPP_TEST_CXX_STANDARDS` (20, 23 and 26) that the compiler
-  supports, named `<name>.cxx<std>`. One test after a first `check.sh`:
-  `cmake --build build/gcc && ctest --test-dir build/gcc -R '^quick\.cxx20$'`.
+  supports, named `<suite>.<test>.cxx<std>` (a GoogleTest `TEST`) or `<name>.cxx<std>` (`quick` and the examples). One
+  test after a first `check.sh`:
+  `cmake --build build/gcc && ctest --test-dir build/gcc -R '^array\.at_throws\.cxx20$'`. A test program also runs by
+  itself, with GoogleTest's options: `build/gcc/test/test_array.cxx20 --gtest_filter='array.at_*'`.
+- To measure, once there is a benchmark: `scripts/check.sh gcc-bench`, then
+  `build/gcc-bench/bench/<component>_bench`. ctest runs each benchmark program for one iteration only
+  (`bench.<component>_bench`), as a check that it works.
 - `<cerastes.h>` comes from `../cerastes/include`. To use another directory, set `VLIBCPP_CERASTES_INCLUDE_DIR`: as an
   environment variable for `check.sh`, or as a cache variable for CMake.
 - `scripts/check_contracts.sh [file]...` runs cerastes's front end (`../cerastes/scripts/cerastes-fe.sh --c++20`) over
@@ -58,6 +64,35 @@ limitations"); check `../cerastes/plan.md` before assuming what cerastes reads.
     `xcode-27` (arm64), the runners of vlibc and cerastes. It checks out cerastes's `include/` next to vlibcpp at the
     commit in `CERASTES_COMMIT`. Move that commit deliberately, to a commit on cerastes's `main`.
   - `.github/workflows/docs.yml` builds the docs on pull requests, and deploys them to GitHub Pages from `main`.
+
+## Testing: GoogleTest and Google Benchmark
+
+These are the defaults (owner, 2026-12-23, as in vlibc): every new test is a GoogleTest test and every new benchmark a
+Google Benchmark one. Don't write a test with its own `main`, or a hand-written timing loop. The exceptions are what
+GoogleTest cannot express: the compile-fail tests, the header checks, the consumer projects, and `quick.cpp` and the
+examples, which are what a user writes.
+
+- **A test** is a `TEST(<suite>, <test>)` in `test/test_<suite>.cpp`. The file and the `TEST` are found by themselves.
+  It includes `check.hpp`, not `<gtest/gtest.h>`. `test/main.cpp` is the `main` of every test program; don't link
+  `gtest_main`.
+- **The checks** are vlibc's (`test/check.hpp`): `CHECK(cond)`, and for equality `CHECK_EQ_INT`, `CHECK_EQ_SIZE`
+  (`std::size_t`) and `CHECK_EQ_PTR`, which also report both values. `CHECK_EQ_STR` (`std::string` or `const char*`, by
+  the characters) is vlibcpp's own. A failed check returns from its function, which must return `void`. Compare other
+  types (enumerations, comparison categories, iterators, whole arrays) with `CHECK(a == b)`.
+- **cerastes's front end never sees GoogleTest:** `check_contracts.sh` parses the tests, the front end refuses
+  GoogleTest's macros when its headers are not system headers, and reading the headers takes it about 50 s a file. So
+  under `__EDG__` `check.hpp` defines `TEST` as a plain function. A test that uses anything else of GoogleTest's
+  (`EXPECT_*`, `TEST_F`, `TYPED_TEST`) must put it under `!defined(__EDG__)`, and its contracts are then not checked.
+- **A benchmark** goes in `bench/<component>_bench.cpp` (found by itself), with the platform's `std` beside `vstd`.
+  Measure only in a `-bench` config. There is none yet, and CI does not run the `-bench` configs: add them to
+  `ci.yml`'s matrix with the first benchmark, as in vlibc.
+- **Where the libraries come from:** `cmake/VlibcppTestLibraries.cmake` (after vlibc's; keep the pinned releases equal)
+  uses an installed package if a probe program links with it under this build's compiler and flags, and otherwise
+  fetches the release pinned there by hash (a distribution's package uses libstdc++, so it does not link into the Linux
+  Clang configs). Sanitizer configs always fetch, so that the library is instrumented. Offline:
+  `-DFETCHCONTENT_SOURCE_DIR_GOOGLETEST=<dir>` and `-DFETCHCONTENT_SOURCE_DIR_BENCHMARK=<dir>`. A project that adds
+  vlibcpp as a subdirectory gets no tests and no fetch.
+- The libraries are for `test/` and `bench/` only. Nothing in `include/` or `example/` may depend on them.
 
 ## Layout
 
@@ -101,16 +136,15 @@ limitations"); check `../cerastes/plan.md` before assuming what cerastes reads.
   `VLIBCPP_DETAIL_CONFIG_HPP`, and `vlibcpp.hpp` has `VLIBCPP_HPP`). The tests check them.
 - `CMakeLists.txt`: the interface target `vlibcpp::vlibcpp` requires `cxx_std_20` and puts `include/` and
   `VLIBCPP_CERASTES_INCLUDE_DIR` on the include path, and carries nothing else (no warning or sanitizer flags). As the
-  top-level project it adds `test/` (`BUILD_TESTING`) and the install rules: the headers, a CMake package
-  (`share/cmake/vlibcpp`, `cmake/vlibcppConfig.cmake.in`) and a pkg-config file (`share/pkgconfig`,
-  `cmake/vlibcpp.pc.in`). `<cerastes.h>` is never copied or installed. The installed package records the configured
-  cerastes directory as an overridable default.
+  top-level project it adds `test/` (`BUILD_TESTING`), `bench/` (`VLIBCPP_BENCHMARKS`) and the install rules: the
+  headers, a CMake package (`share/cmake/vlibcpp`, `cmake/vlibcppConfig.cmake.in`) and a pkg-config file
+  (`share/pkgconfig`, `cmake/vlibcpp.pc.in`). `<cerastes.h>` is never copied or installed. The installed package
+  records the configured cerastes directory as an overridable default.
 - `test/CMakeLists.txt`:
-  - Every program is built with the owner's Boost test Jamfiles' warnings as errors.
-  - Run tests: `quick.cpp`, `check_cmake_version.cpp`, every `test/test_*.cpp` (found by glob), and every
-    `example/*.cpp` as `example.<name>`. The harness is `test/lightweight_test.hpp` (`VLIBCPP_TEST`, `VLIBCPP_TEST_EQ`,
-    `VLIBCPP_TEST_NE`, `VLIBCPP_TEST_CSTR_EQ`, `vlibcpp_test::report_errors()`), after Boost.Core's; vlibcpp depends on
-    no Boost library.
+  - Every program is built with the owner's Boost test Jamfiles' warnings as errors (`vlibcpp_test_options`, in
+    `cmake/VlibcppTestLibraries.cmake`).
+  - Run tests: the GoogleTest programs `check_cmake_version.cpp` and every `test/test_*.cpp` (found by glob), and,
+    without GoogleTest, `quick.cpp` and every `example/*.cpp` as `example.<name>`. vlibcpp depends on no Boost library.
   - Header checks: generated translation units in `build/<config>/test/headers/`. Every header compiles alone (and
     defines its guard) and twice. A component header also compiles before and after the standard header of its name.
     They are build targets, so a failing header breaks `cmake --build`.

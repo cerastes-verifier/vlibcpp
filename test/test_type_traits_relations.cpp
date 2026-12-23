@@ -6,7 +6,7 @@
 // pairs of the matrix of types, and against hand-written answers where std lacks the trait (libc++ 21).
 
 #include <vlibcpp/type_traits.hpp>
-#include "lightweight_test.hpp"
+#include "check.hpp"
 #include "type_traits_types.hpp"
 
 #include <cstddef>
@@ -253,13 +253,11 @@ VLIBCPP_CHECK_BINARY(interconvertible_types, interconvertible_types, is_pointer_
 
 } // namespace
 
-int main()
+TEST(type_traits_relations, run_time)
 {
-    VLIBCPP_TEST((vstd::is_same<int, int>::value));
-    VLIBCPP_TEST((!vstd::is_same<int, long>::value));
-    VLIBCPP_TEST((vstd::is_base_of<base_a, pub_d> {}));
-    VLIBCPP_TEST((vstd::is_convertible<int, long>() == true));
-    VLIBCPP_TEST((vstd::is_nothrow_convertible<int, long>::value));
-
-    return vlibcpp_test::report_errors();
+    CHECK((vstd::is_same<int, int>::value));
+    CHECK((!vstd::is_same<int, long>::value));
+    CHECK((vstd::is_base_of<base_a, pub_d> {}));
+    CHECK((vstd::is_convertible<int, long>() == true));
+    CHECK((vstd::is_nothrow_convertible<int, long>::value));
 }

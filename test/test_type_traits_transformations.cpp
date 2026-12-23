@@ -6,7 +6,7 @@
 // unwrap_reference, unwrap_ref_decay, aligned_storage and aligned_union.
 
 #include <vlibcpp/type_traits.hpp>
-#include "lightweight_test.hpp"
+#include "check.hpp"
 #include "type_traits_types.hpp"
 
 #include <cstddef>
@@ -318,19 +318,17 @@ static_assert(std::is_same_v<decltype(vstd::aligned_union<4U, char>::alignment_v
 
 } // namespace
 
-int main()
+TEST(type_traits_transformations, run_time)
 {
     // aligned_storage and aligned_union give usable storage.
     vstd::aligned_storage_t<sizeof(double), alignof(double)> storage;
     const auto address = reinterpret_cast<std::uintptr_t>(&storage);
-    VLIBCPP_TEST_EQ(address % alignof(double), 0U);
-    VLIBCPP_TEST(sizeof(storage) >= sizeof(double));
+    CHECK_EQ_SIZE(address % alignof(double), 0U);
+    CHECK(sizeof(storage) >= sizeof(double));
 
     vstd::aligned_union_t<0U, char, long long> u;
-    VLIBCPP_TEST_EQ(reinterpret_cast<std::uintptr_t>(&u) % alignof(long long), 0U);
+    CHECK_EQ_SIZE(reinterpret_cast<std::uintptr_t>(&u) % alignof(long long), 0U);
 
-    VLIBCPP_TEST(which(3) == 1);
-    VLIBCPP_TEST(which(3.0) == 2);
-
-    return vlibcpp_test::report_errors();
+    CHECK_EQ_INT(which(3), 1);
+    CHECK_EQ_INT(which(3.0), 2);
 }

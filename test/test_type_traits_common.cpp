@@ -7,7 +7,7 @@
 // std's specializations of std::common_type, which the last section shows.
 
 #include <vlibcpp/type_traits.hpp>
-#include "lightweight_test.hpp"
+#include "check.hpp"
 #include "type_traits_types.hpp"
 
 #include <chrono>
@@ -280,15 +280,13 @@ static_assert(!basic_has_type<box_m, box_m>);
 
 } // namespace
 
-int main()
+TEST(type_traits_common, run_time)
 {
-    VLIBCPP_TEST((std::is_same_v<vstd::common_type<int, double>::type, double>));
-    VLIBCPP_TEST((std::is_same_v<vstd::common_reference<int&, const int&>::type, const int&>));
+    CHECK((std::is_same_v<vstd::common_type<int, double>::type, double>));
+    CHECK((std::is_same_v<vstd::common_reference<int&, const int&>::type, const int&>));
 
     // The common type is what the conditional operator gives.
     const int i {3};
     const double d {1.5};
-    VLIBCPP_TEST((std::is_same_v<decltype(true ? i : d), vstd::common_type_t<int, double>>));
-
-    return vlibcpp_test::report_errors();
+    CHECK((std::is_same_v<decltype(true ? i : d), vstd::common_type_t<int, double>>));
 }

@@ -8,7 +8,7 @@
 // is_invocable_r with a reference result that binds to a temporary.  These checks do not compare with std.
 
 #include <vlibcpp/type_traits.hpp>
-#include "lightweight_test.hpp"
+#include "check.hpp"
 #include "type_traits_types.hpp"
 
 #include <cstddef>
@@ -247,12 +247,10 @@ VLIBCPP_CHECK_BINARY(pair_types, pair_types, reference_converts_from_temporary);
 
 } // namespace
 
-int main()
+TEST(type_traits_vstd, run_time)
 {
     // is_within_lifetime and the C++23 names exist exactly when their macros say so: here, the macros' values are
     // checks.
-    VLIBCPP_TEST(VLIBCPP_HAS_IS_LAYOUT_COMPATIBLE == 0 || VLIBCPP_HAS_IS_LAYOUT_COMPATIBLE == 1);
-    VLIBCPP_TEST(vstd::is_integral<int>::value);
-
-    return vlibcpp_test::report_errors();
+    CHECK(VLIBCPP_HAS_IS_LAYOUT_COMPATIBLE == 0 || VLIBCPP_HAS_IS_LAYOUT_COMPATIBLE == 1);
+    CHECK(vstd::is_integral<int>::value);
 }

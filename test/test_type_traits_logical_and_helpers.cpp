@@ -7,7 +7,7 @@
 // deciding one is not instantiated) and that their result is the deciding argument type itself.
 
 #include <vlibcpp/type_traits.hpp>
-#include "lightweight_test.hpp"
+#include "check.hpp"
 
 #include <cstddef>
 #include <type_traits>
@@ -237,16 +237,16 @@ static_assert(classify(true) == 2);
 
 } // namespace
 
-int main()
+TEST(type_traits_logical_and_helpers, run_time)
 {
     // At run time: the value, the conversion and the call operator.
     constexpr vstd::integral_constant<int, 5> five {};
-    VLIBCPP_TEST_EQ(five.value, 5);
-    VLIBCPP_TEST_EQ(static_cast<int>(five), 5);
-    VLIBCPP_TEST_EQ(five(), 5);
+    CHECK_EQ_INT(five.value, 5);
+    CHECK_EQ_INT(static_cast<int>(five), 5);
+    CHECK_EQ_INT(five(), 5);
 
     const int copy {five};
-    VLIBCPP_TEST_EQ(copy, 5);
+    CHECK_EQ_INT(copy, 5);
 
     int sum {0};
 
@@ -255,7 +255,7 @@ int main()
         sum += i;
     }
 
-    VLIBCPP_TEST_EQ(sum, 6);
+    CHECK_EQ_INT(sum, 6);
 
     vstd::true_type yes;
     vstd::false_type no;
@@ -270,13 +270,11 @@ int main()
         sum = 200;
     }
 
-    VLIBCPP_TEST_EQ(sum, 100);
-    VLIBCPP_TEST(yes() && !no());
-    VLIBCPP_TEST((vstd::conjunction_v<vstd::true_type, vstd::is_integral<int>>));
-    VLIBCPP_TEST(!vstd::disjunction<>::value);
+    CHECK_EQ_INT(sum, 100);
+    CHECK(yes() && !no());
+    CHECK((vstd::conjunction_v<vstd::true_type, vstd::is_integral<int>>));
+    CHECK(!vstd::disjunction<>::value);
 
     // The object of the class can be passed by value as a tag: its type carries the value.
-    VLIBCPP_TEST((std::is_same_v<decltype(vstd::bool_constant<(sizeof(int) >= 4U)> {}), vstd::true_type>));
-
-    return vlibcpp_test::report_errors();
+    CHECK((std::is_same_v<decltype(vstd::bool_constant<(sizeof(int) >= 4U)> {}), vstd::true_type>));
 }

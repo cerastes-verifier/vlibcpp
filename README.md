@@ -20,7 +20,8 @@ not verified yet: `cerastes verify` does not support templates.
 # How To Use The Library
 
 This library is header-only and requires C++20 or newer, GCC or Clang, and `<cerastes.h>` from a
-[cerastes](https://github.com/cerastes-verifier/cerastes) checkout. It has no other dependency.
+[cerastes](https://github.com/cerastes-verifier/cerastes) checkout. It has no other dependency; its own tests use
+GoogleTest, which CMake downloads if it is not installed.
 
 ## CMake
 
