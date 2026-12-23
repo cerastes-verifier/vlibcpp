@@ -423,7 +423,7 @@ No `vstd` concept subsumes a `std` one, or the reverse, so overloads constrained
 * The comparison concepts of two types follow P2404 in every standard, although it is a change of pass:[C++23].
 It admits a move-only type, which converts to the common reference only as an rvalue.
 pass:[libstdc++] 16 does the same and pass:[libc++] 21 does not, so `equality_comparable_with<std::unique_ptr<int>, std::nullptr_t>` is `true` in `vstd` and in pass:[libstdc++], and `false` in pass:[libc++].
-This is vlibcpp's choice, not yet confirmed by the owner.
+This is the rule of the current draft.
 * `vstd::common_type` and `vstd::common_reference` see only ``vstd``'s specializations (see xref:type_traits.adoc#type_traits_differences[the type traits page]).
 So `common_with`, `common_reference_with`, `assignable_from`, `swappable_with` and the comparison concepts of two types can differ from ``std``'s for types that specialize `std::common_type` or `std::basic_common_reference`:
 ** two `std::chrono::duration` types of which neither converts to the other, such as periods of 1/2 and 1/3 of a second, are `std::common_with` and `std::totally_ordered_with` each other, but not in `vstd`;

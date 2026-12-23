@@ -21,15 +21,13 @@ traits: `../cerastes/plan.md`, "Before M5") and the concepts (`<vlibcpp/concepts
 cerastes's M5 and M6). The framework is the configuration header, CMake (target, install, package), the tests, CI, and
 the documentation at https://cerastes.dev/vlibcpp/doc/. `cerastes verify` rejects every template (exit 2,
 `cerastes-unsupported_declaration`), so it rejects any program that includes a vlibcpp component header or
-`<vlibcpp.hpp>`. Today it stops even earlier, at the `__has_include` of `<vlibcpp/type_traits.hpp>`, which every
-component includes (`cerastes-unsupported_expression`; measured 2026-12-23, cerastes `8ad68eb3`). The contracts are
-type-checked by cerastes's front end (`scripts/check_contracts.sh`), not verified. vlibcpp's design has no cerastes
-decision yet: what is trusted, what is verified, and how `vstd` relates to the platform's `std`. `vstd::array` is its
-own class template, not an alias of `std::array` (an assumption, not yet confirmed by the owner), so it is not one of
-the standard's tuple-like types. vlibc's design (cerastes decisions 0030 and 0048: the shim directory, `vlibc_` names,
-trust tags) is not vlibcpp's, so check with the owner before adopting any of it. cerastes cannot verify uses of C++
-classes and templates yet (its installation page, "Known limitations"); check `../cerastes/plan.md` before assuming what
-cerastes reads.
+`<vlibcpp.hpp>`: the contracts are type-checked by cerastes's front end (`scripts/check_contracts.sh`), not verified.
+vlibcpp's design has no cerastes decision yet: what is trusted, what is verified, and how `vstd` relates to the
+platform's `std`. `vstd::array` is its own class template, not an alias of `std::array` (an assumption, not yet
+confirmed by the owner), so it is not one of the standard's tuple-like types. vlibc's design (cerastes decisions 0030
+and 0048: the shim directory, `vlibc_` names, trust tags) is not vlibcpp's, so check with the owner before adopting any
+of it. cerastes cannot verify uses of C++ classes and templates yet (its installation page, "Known limitations"); check
+`../cerastes/plan.md` before assuming what cerastes reads.
 
 ## Commands
 
@@ -107,7 +105,8 @@ examples, which are what a user writes.
 - `include/vlibcpp/type_traits.hpp`: every name of `<type_traits>` in C++20, 23 and 26, all of them available from
   C++20, as vstd's own class templates (not aliases of `std`'s). It uses no `std` trait. Of `std` it uses `std::swap`
   (the swappable context of [swappable.requirements] is defined with it), `std::reference_wrapper` (INVOKE,
-  `unwrap_reference`) and `<stdfloat>`'s types.
+  `unwrap_reference`) and `<stdfloat>`'s types. No `__has_include` in a header:
+  `cerastes verify` does not support it (the `__STDCPP_*_T__` macros decide whether `<stdfloat>` is included).
   - Each trait is defined in the language or by a compiler builtin. The table is on the docs page
     (`type_traits.adoc`, "How Each Trait Is Defined") and in the header's opening comment. Keep the two, and the tests,
     in step: it is what cerastes's M5.0 needs to know (which traits are builtins it must model, which are ordinary
@@ -146,8 +145,8 @@ examples, which are what a user writes.
   - cerastes's M5a design recognizes only the entity `std::integral` as marking an integral `T`; it must learn
     `vstd::integral` too (`../cerastes/internal/notes/m5.md`, "M5a Eligibility").
   - `ranges::swap` has no contract yet (the owner, 2026-12-23: annotations are not needed yet).
-  - Not yet confirmed by the owner: P2404 (move-only types in the comparison concepts of two types) applies in every
-    standard, as in libstdc++ (libc++ 21 does not have it).
+  - P2404 (move-only types in the comparison concepts of two types) applies in every standard, since the current draft
+    has it (owner, 2026-12-23: do what the standard currently specifies). libstdc++ does the same; libc++ 21 does not.
 - Include guards are `VLIBCPP_<PATH>_HPP`, after the path below `include/` (`vlibcpp/detail/config.hpp` has
   `VLIBCPP_DETAIL_CONFIG_HPP`, and `vlibcpp.hpp` has `VLIBCPP_HPP`). The tests check them.
 - `CMakeLists.txt`: the interface target `vlibcpp::vlibcpp` requires `cxx_std_20` and puts `include/` and

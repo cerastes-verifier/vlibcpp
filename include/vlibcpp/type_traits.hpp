@@ -35,14 +35,11 @@
 #include <functional>
 #include <utility>
 
-#if __cplusplus > 202002L && defined(__has_include)
-#  if __has_include(<stdfloat>)
-#    include <stdfloat>
-#    define VLIBCPP_DETAIL_HAS_STDFLOAT 1
-#  endif
-#endif
-#if !defined(VLIBCPP_DETAIL_HAS_STDFLOAT)
-#  define VLIBCPP_DETAIL_HAS_STDFLOAT 0
+// An implementation that predefines one of these macros (C++23) has the type, and declares it in <stdfloat>.  The macros
+// decide, and not a test for the header's existence, which cerastes verify does not support.
+#if defined(__STDCPP_FLOAT16_T__) || defined(__STDCPP_FLOAT32_T__) || defined(__STDCPP_FLOAT64_T__) || \
+    defined(__STDCPP_FLOAT128_T__) || defined(__STDCPP_BFLOAT16_T__)
+#  include <stdfloat>
 #endif
 
 // The builtins that every trait of group B needs.  A compiler without one of them cannot use this header.
@@ -612,42 +609,40 @@ struct is_floating_point_impl<long double> : true_type
 {
 };
 
-#if VLIBCPP_DETAIL_HAS_STDFLOAT
-#  if defined(__STDCPP_FLOAT16_T__)
+#if defined(__STDCPP_FLOAT16_T__)
 template <>
 struct is_floating_point_impl<std::float16_t> : true_type
 {
 };
 
-#  endif
-#  if defined(__STDCPP_FLOAT32_T__)
+#endif
+#if defined(__STDCPP_FLOAT32_T__)
 template <>
 struct is_floating_point_impl<std::float32_t> : true_type
 {
 };
 
-#  endif
-#  if defined(__STDCPP_FLOAT64_T__)
+#endif
+#if defined(__STDCPP_FLOAT64_T__)
 template <>
 struct is_floating_point_impl<std::float64_t> : true_type
 {
 };
 
-#  endif
-#  if defined(__STDCPP_FLOAT128_T__)
+#endif
+#if defined(__STDCPP_FLOAT128_T__)
 template <>
 struct is_floating_point_impl<std::float128_t> : true_type
 {
 };
 
-#  endif
-#  if defined(__STDCPP_BFLOAT16_T__)
+#endif
+#if defined(__STDCPP_BFLOAT16_T__)
 template <>
 struct is_floating_point_impl<std::bfloat16_t> : true_type
 {
 };
 
-#  endif
 #endif
 
 } // namespace detail
@@ -2521,7 +2516,6 @@ constexpr bool is_corresponding_member(M1 S1::*m1, M2 S2::*m2) noexcept
 
 } // namespace vstd
 
-#undef VLIBCPP_DETAIL_HAS_STDFLOAT
 #undef VLIBCPP_DETAIL_DEPRECATED_IN_CXX20
 #undef VLIBCPP_DETAIL_DEPRECATED_IN_CXX23
 #undef VLIBCPP_DETAIL_DEPRECATED_IN_CXX26

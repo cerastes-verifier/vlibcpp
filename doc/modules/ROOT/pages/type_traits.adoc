@@ -637,8 +637,7 @@ These functions carry no contract:
 
 The contracts are placed and type-checked by cerastes's front end: `scripts/check_contracts.sh` runs it over the tests and the examples.
 It runs as pass:[C++20] unless `VLIBCPP_CONTRACTS_STD` is `c++23` or `c++26`; the traits that only a later standard has are type-checked only that way.
-They are not verified: `cerastes verify` does not support templates, and rejects a program that includes `<vlibcpp/type_traits.hpp>` (or `<vlibcpp.hpp>`).
-It stops at the header's `+__has_include+`, which it does not support (`cerastes-unsupported_expression`), before it reaches a template, and exits with status 2.
+They are not verified: `cerastes verify` does not support templates, and rejects a program that includes `<vlibcpp/type_traits.hpp>` (or `<vlibcpp.hpp>`), reporting each template as `cerastes-unsupported_declaration` and exiting with status 2.
 With an ordinary compiler the contracts expand to nothing.
 
 cerastes's front end does not have `+__builtin_is_pointer_interconvertible_with_class+` or `+__builtin_is_corresponding_member+`, so it never sees `is_pointer_interconvertible_with_class` and `is_corresponding_member` (their macros are `0` there), and their contracts are never type-checked.
@@ -687,7 +686,7 @@ The floating-point types are the standard's: `+__float128+`, and `+_Float16+` ou
 * `is_invocable_r` and `is_nothrow_invocable_r` apply P2255 in every standard (false when `R` is a reference that would bind to a temporary), as pass:[libstdc++] does.
 pass:[libc++] 21 does not, so `vstd` and `std` differ under Clang: `vstd::is_invocable_r_v<const int&, int (*)(int), int>` is `false`, and `std`'s is `true`.
 * On GCC in pass:[C++23] and later, `std::float16_t`, `float32_t`, `float64_t`, `float128_t` and `bfloat16_t` are floating-point types as the compiler predefines their macros; Clang with pass:[libc++] has no `<stdfloat>`, so none is.
-* The header includes `<cstddef>`, `<utility>` and `<functional>` (for `std::swap` and `std::reference_wrapper`), and `<stdfloat>` where it exists.
+* The header includes `<cstddef>`, `<utility>` and `<functional>` (for `std::swap` and `std::reference_wrapper`), and `<stdfloat>` where the compiler predefines one of its `+__STDCPP_*_T__+` macros.
 * The default alignment of `aligned_storage` is the largest alignment of a fundamental type whose size is at most `Len`, capped at `alignof(std::max_align_t)`. This is vlibcpp's choice.
 * The conditional facilities, and the macros that tell whether they exist, are listed in xref:#type_traits_macros[Macros].
 * The omitted names are in xref:#type_traits_omitted[Deprecated and Omitted Names].

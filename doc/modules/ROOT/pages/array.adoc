@@ -283,8 +283,7 @@ The loop of `swap` carries no such statement yet, so its invariant states only t
 
 The contracts are placed and type-checked by cerastes's front end: `scripts/check_contracts.sh` runs it over the tests and the examples.
 They are not verified.
-`cerastes verify` does not support templates or class templates yet, and rejects a program that includes `<vlibcpp/array.hpp>` (or `<vlibcpp.hpp>`, which includes it).
-It stops at the `+__has_include+` of `<vlibcpp/type_traits.hpp>`, which `<vlibcpp/array.hpp>` includes and which it does not support (`cerastes-unsupported_expression`), before it reaches a template, and exits with status 2.
+`cerastes verify` does not support templates or class templates yet, and rejects a program that includes `<vlibcpp/array.hpp>` (or `<vlibcpp.hpp>`, which includes it): it reports each template as `cerastes-unsupported_declaration` ("a template is not supported by "cerastes verify"") and exits with status 2.
 With an ordinary compiler the contracts expand to nothing.
 
 [#array_differences]
