@@ -58,6 +58,29 @@ struct box_common
     }
 };
 
+// Converts to int& by a conversion function, so int& is a reference both convert to, but int* and ref_like* do not
+// convert to a common pointer.
+struct ref_like
+{
+    int* p;
+
+    operator int&() const
+    {
+        return *p;
+    }
+};
+
+// The same, without a specialization of basic_common_reference.
+struct ref_like_plain
+{
+    int* p;
+
+    operator int&() const
+    {
+        return *p;
+    }
+};
+
 } // namespace vlibcpp_test_user
 
 namespace vstd {
@@ -84,6 +107,18 @@ template <template <typename> typename TQual, template <typename> typename UQual
 struct basic_common_reference<vlibcpp_test_user::box_f, vlibcpp_test_user::box_m, TQual, UQual>
 {
     using type = vlibcpp_test_user::box_common;
+};
+
+template <template <typename> typename TQual, template <typename> typename UQual>
+struct basic_common_reference<vlibcpp_test_user::ref_like, int, TQual, UQual>
+{
+    using type = long;
+};
+
+template <template <typename> typename TQual, template <typename> typename UQual>
+struct basic_common_reference<int, vlibcpp_test_user::ref_like, TQual, UQual>
+{
+    using type = long;
 };
 
 } // namespace vstd
@@ -262,6 +297,13 @@ static_assert(std::is_same_v<vstd::common_reference_t<box_f&, box_m&>, box_commo
 static_assert(std::is_same_v<vstd::common_reference_t<const box_m&, box_f&&>, box_common>);
 static_assert(std::is_same_v<vstd::common_reference_t<box_m, box_f>, box_common>);
 static_assert(std::is_same_v<vstd::common_reference_t<box_m&, box_f&, box_f&>, box_common>);
+
+// P2655: a conversion function to a reference does not take precedence over basic_common_reference, and is still used
+// where there is no specialization.
+static_assert(std::is_same_v<vstd::common_reference_t<ref_like&, int&>, long>);
+static_assert(std::is_same_v<vstd::common_reference_t<int&, const ref_like&>, long>);
+static_assert(std::is_same_v<vstd::common_reference_t<ref_like_plain&, int&>, int&>);
+static_assert(std::is_same_v<vstd::common_reference_t<int&, ref_like_plain&>, int&>);
 
 // basic_common_reference is the customization point: the primary template has no member type.
 

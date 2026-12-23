@@ -36,7 +36,7 @@ In the tables, the column "Added in" is the standard that adds the name; it does
 A class template `X` is listed with its `X_v` or `X_t`; the pair is provided together.
 The unary traits derive from `bool_constant<...>`, and `rank`, `extent` and `alignment_of` from `integral_constant<std::size_t, ...>`, as [meta.rqmts] requires.
 
-The traits are `vstd`'s own class templates, not aliases of `std`'s: `vstd::true_type` is not `std::true_type`.
+The traits are ``vstd``'s own class templates, not aliases of ``std``'s: `vstd::true_type` is not `std::true_type`.
 That follows `vstd::array`, and is not yet confirmed by the owner.
 
 [#type_traits_helpers]
@@ -495,7 +495,7 @@ So a tool that reads type traits has to model the B rows as builtins, and may tr
 
 | `basic_common_reference`, `common_reference`
 | L
-| [meta.trans.other], with the rule of P2655 (applied in every standard, as GCC 16 and pass:[libc++] 21 do)
+| [meta.trans.other], with `+__is_convertible+` when both arguments are references, and the rule of P2655 (applied in every standard, as GCC 16 and pass:[libc++] 21 do)
 
 | `aligned_storage`, `aligned_union`
 | L
@@ -637,7 +637,8 @@ These functions carry no contract:
 
 The contracts are placed and type-checked by cerastes's front end: `scripts/check_contracts.sh` runs it over the tests and the examples.
 It runs as pass:[C++20] unless `VLIBCPP_CONTRACTS_STD` is `c++23` or `c++26`; the traits that only a later standard has are type-checked only that way.
-They are not verified: `cerastes verify` does not support templates, and rejects a program that includes `<vlibcpp/type_traits.hpp>` (or `<vlibcpp.hpp>`), reporting each template as `cerastes-unsupported_declaration` and exiting with status 2.
+They are not verified: `cerastes verify` does not support templates, and rejects a program that includes `<vlibcpp/type_traits.hpp>` (or `<vlibcpp.hpp>`).
+It stops at the header's `+__has_include+`, which it does not support (`cerastes-unsupported_expression`), before it reaches a template, and exits with status 2.
 With an ordinary compiler the contracts expand to nothing.
 
 cerastes's front end does not have `+__builtin_is_pointer_interconvertible_with_class+` or `+__builtin_is_corresponding_member+`, so it never sees `is_pointer_interconvertible_with_class` and `is_corresponding_member` (their macros are `0` there), and their contracts are never type-checked.

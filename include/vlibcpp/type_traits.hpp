@@ -2272,10 +2272,14 @@ struct common_reference_two : common_reference_basic<T1, T2>
 {
 };
 
+// COMMON-REF(T1, T2) only where pointers convert too (P2655): not where a conversion function gives the reference, so
+// that a specialization of basic_common_reference decides there.
 template <typename T1, typename T2>
 struct common_reference_two<T1, T2,
                              enable_if_t<is_reference_v<T1> && is_reference_v<T2> &&
-                                         is_reference_v<common_ref_t<T1, T2>>>>
+                                         is_reference_v<common_ref_t<T1, T2>> &&
+                                         is_convertible_v<add_pointer_t<T1>, add_pointer_t<common_ref_t<T1, T2>>> &&
+                                         is_convertible_v<add_pointer_t<T2>, add_pointer_t<common_ref_t<T1, T2>>>>>
 {
     using type = common_ref_t<T1, T2>;
 };
