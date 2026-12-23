@@ -15,19 +15,21 @@ verifier for C and C++, checked out at `../cerastes`. Its C counterparts are vli
 - The repository mirrors the layout of the owner's Boost libraries (the models are `boostorg/int128`, `decimal` and
   `charconv`), with CMake and CTest only: no B2, no `build.jam`, no Jamfiles (owner, 2026-12-06).
 
-Status: the framework and two components, `vstd::array` (`<vlibcpp/array.hpp>`, 2026-12-06) and the type traits
+Status: the framework and three components, `vstd::array` (`<vlibcpp/array.hpp>`, 2026-12-06), the type traits
 (`<vlibcpp/type_traits.hpp>`, 2026-12-06, written ahead of cerastes's M5.0, which decides how cerastes reads type
-traits: `../cerastes/plan.md`, "Before M5"). The framework is the configuration header, CMake (target, install,
-package), the tests, CI, and the documentation at https://cerastes.dev/vlibcpp/doc/. `cerastes verify` rejects every
-template (exit 2, `cerastes-unsupported_declaration`), so it rejects any program that includes a vlibcpp component
-header or `<vlibcpp.hpp>`: the contracts are type-checked by cerastes's front end (`scripts/check_contracts.sh`), not
-verified. vlibcpp's design
-has no cerastes decision yet: what is trusted, what is verified, and how `vstd` relates to the platform's `std`.
-`vstd::array` is its own class template, not an alias of `std::array` (an assumption, not yet confirmed by the owner),
-so it is not one of the standard's tuple-like types. vlibc's design (cerastes
-decisions 0030 and 0048: the shim directory, `vlibc_` names, trust tags) is not vlibcpp's, so check with the owner
-before adopting any of it. cerastes cannot verify uses of C++ classes and templates yet (its installation page, "Known
-limitations"); check `../cerastes/plan.md` before assuming what cerastes reads.
+traits: `../cerastes/plan.md`, "Before M5") and the concepts (`<vlibcpp/concepts.hpp>`, 2026-12-23, written ahead of
+cerastes's M5 and M6). The framework is the configuration header, CMake (target, install, package), the tests, CI, and
+the documentation at https://cerastes.dev/vlibcpp/doc/. `cerastes verify` rejects every template (exit 2,
+`cerastes-unsupported_declaration`), so it rejects any program that includes a vlibcpp component header or
+`<vlibcpp.hpp>`. Today it stops even earlier, at the `__has_include` of `<vlibcpp/type_traits.hpp>`, which every
+component includes (`cerastes-unsupported_expression`; measured 2026-12-23, cerastes `8ad68eb3`). The contracts are
+type-checked by cerastes's front end (`scripts/check_contracts.sh`), not verified. vlibcpp's design has no cerastes
+decision yet: what is trusted, what is verified, and how `vstd` relates to the platform's `std`. `vstd::array` is its
+own class template, not an alias of `std::array` (an assumption, not yet confirmed by the owner), so it is not one of
+the standard's tuple-like types. vlibc's design (cerastes decisions 0030 and 0048: the shim directory, `vlibc_` names,
+trust tags) is not vlibcpp's, so check with the owner before adopting any of it. cerastes cannot verify uses of C++
+classes and templates yet (its installation page, "Known limitations"); check `../cerastes/plan.md` before assuming what
+cerastes reads.
 
 ## Commands
 
@@ -54,7 +56,8 @@ limitations"); check `../cerastes/plan.md` before assuming what cerastes reads.
   `include/` (`cerastes verify` makes some warnings errors, such as an unrecognized `#pragma GCC`). GCC and Clang never
   see the contracts (the macros expand to nothing), so this is the only check that they parse and type-check in every
   instance the tests create. It needs a built cerastes (`CERASTES_ROOT`, default `../cerastes`; `scripts/bootstrap.sh`
-  there) and is not run in CI. It is slow: tens of seconds per file. Read its exit status, not piped output.
+  there) and is not run in CI. It is slow: tens of seconds per file, so run one process per file, a few at once. Read
+  its exit status, not piped output.
   `VLIBCPP_CONTRACTS_STD=c++23` (or `c++26`) runs it as that standard instead: the C++23 and C++26 parts of a header
   (such as `is_scoped_enum` or `is_virtual_base_of`) are only type-checked that way.
 - `doc/build_antora.sh` builds the documentation into `build/doc`. It runs `npm ci` in `doc/`, checks the UI bundle's
@@ -132,6 +135,19 @@ examples, which are what a user writes.
     result depends on the evaluation context, which a contract cannot name: a design question for cerastes) or
     `is_within_lifetime` (consteval). The contracts of `is_pointer_interconvertible_with_class` and
     `is_corresponding_member` are never type-checked: the front end lacks their builtins, so it never sees them.
+- `include/vlibcpp/concepts.hpp`: every name of `<concepts>`, with `vstd::ranges::swap`. The concepts are vstd's own,
+  over vstd's traits (owner, 2026-12-23), and use no `std` trait or concept. The scope is `<concepts>` only:
+  `three_way_comparable` belongs to `<compare>` (owner, 2026-12-23).
+  - Each concept keeps the draft's conjuncts in the draft's order, because subsumption is observable. The header's
+    opening comment and the docs page ("How Each Concept Is Defined") say what each rests on; keep the two in step.
+  - No lambda in a concept's definition: cerastes's front end evaluates one that names a requires-parameter wrongly
+    (`../cerastes/internal/notes/m5b.md`).
+  - `detail::boolean_testable` is defined here, and `detail/synth_three_way.hpp` uses it.
+  - cerastes's M5a design recognizes only the entity `std::integral` as marking an integral `T`; it must learn
+    `vstd::integral` too (`../cerastes/internal/notes/m5.md`, "M5a Eligibility").
+  - `ranges::swap` has no contract yet (the owner, 2026-12-23: annotations are not needed yet).
+  - Not yet confirmed by the owner: P2404 (move-only types in the comparison concepts of two types) applies in every
+    standard, as in libstdc++ (libc++ 21 does not have it).
 - Include guards are `VLIBCPP_<PATH>_HPP`, after the path below `include/` (`vlibcpp/detail/config.hpp` has
   `VLIBCPP_DETAIL_CONFIG_HPP`, and `vlibcpp.hpp` has `VLIBCPP_HPP`). The tests check them.
 - `CMakeLists.txt`: the interface target `vlibcpp::vlibcpp` requires `cxx_std_20` and puts `include/` and

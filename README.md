@@ -13,9 +13,9 @@ computes; cerastes reads them when it verifies a program that uses vlibcpp. With
 to nothing, so vlibcpp's headers are ordinary C++.
 
 vlibcpp is at its start: it has its framework (the headers' configuration, the build, the tests and the documentation)
-and two components, `vstd::array` (`<vlibcpp/array.hpp>`) and the type traits of `<type_traits>`
-(`<vlibcpp/type_traits.hpp>`). Its contracts are type-checked by cerastes's front end but
-not verified yet: `cerastes verify` does not support templates.
+and three components, `vstd::array` (`<vlibcpp/array.hpp>`), the concepts of `<concepts>` (`<vlibcpp/concepts.hpp>`)
+and the type traits of `<type_traits>` (`<vlibcpp/type_traits.hpp>`). Its contracts are type-checked by cerastes's front
+end but not verified yet: `cerastes verify` does not support templates.
 
 # How To Use The Library
 
@@ -55,6 +55,10 @@ template <typename T, std::size_t N> struct array;           // the counterpart 
 template <typename T, std::size_t N> constexpr array<std::remove_cv_t<T>, N> to_array(T (&a)[N]);
 template <std::size_t I, typename T, std::size_t N> constexpr T& get(array<T, N>& a) noexcept;
 // and the other overloads, == and <=>, and swap
+
+// <vlibcpp/concepts.hpp>
+template <typename T> concept integral = /* ... */;          // and the whole of <concepts>, as vstd's own concepts
+namespace ranges { inline constexpr /* ... */ swap; }
 
 // <vlibcpp/type_traits.hpp>
 template <typename T, T v> struct integral_constant;         // and the whole of <type_traits>, as vstd's own templates

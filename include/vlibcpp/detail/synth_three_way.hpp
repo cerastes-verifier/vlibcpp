@@ -8,22 +8,15 @@
 #define VLIBCPP_DETAIL_SYNTH_THREE_WAY_HPP
 
 #include <vlibcpp/detail/config.hpp>
+#include <vlibcpp/concepts.hpp>
 #include <vlibcpp/detail/contracts.hpp>
 
 #include <compare>
-#include <concepts>
 #include <type_traits>
 #include <utility>
 
 namespace vstd {
 namespace detail {
-
-// The standard's boolean-testable.
-template <typename B>
-concept boolean_testable = std::convertible_to<B, bool> && requires(B&& b)
-{
-    { !std::forward<B>(b) } -> std::convertible_to<bool>;
-};
 
 // The type of synth-three-way(t, u): compare_three_way_result_t<T, U> when T and U are three-way comparable (not named
 // otherwise, which is why this is not a std::conditional_t), else weak_ordering.

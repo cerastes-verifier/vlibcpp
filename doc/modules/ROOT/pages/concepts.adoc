@@ -1,0 +1,438 @@
+////
+Part of vlibcpp, under the Apache License v2.0 with LLVM Exceptions or the Boost Software License 1.0.
+SPDX-License-Identifier: BSL-1.0 OR Apache-2.0 WITH LLVM-exception
+////
+
+[#concepts]
+= Concepts
+:idprefix: concepts_
+:description: The vlibcpp concepts: the counterpart of the {cpp} standard's concepts header in namespace vstd, with ranges::swap, and how each concept is defined.
+
+[#concepts_description]
+== Description
+
+`<vlibcpp/concepts.hpp>` is the counterpart of `<concepts>`: every concept of that header ([concepts]) in the namespace `vstd`, and the function object `vstd::ranges::swap`.
+The concepts are ``vstd``'s own, defined with the traits of xref:type_traits.adoc[`<vlibcpp/type_traits.hpp>`]; none uses a `std` trait or concept.
+Each has the standard's formula, with the same conditions in the same order, so one `vstd` concept subsumes another where the standard says it does.
+The xref:#concepts_definitions[How Each Concept Is Defined] section lists the formulas and what they rest on.
+
+[source,c++]
+----
+include::example$concepts_basic.cpp[tag=basic]
+----
+
+Between two viable overloads, the compiler chooses the one whose constraints subsume the other's:
+
+[source,c++]
+----
+include::example$concepts_basic.cpp[tag=subsumption]
+----
+
+Every example on this page is built and run by the tests.
+Include the header as `<vlibcpp/concepts.hpp>`, or with `<vlibcpp.hpp>`.
+
+[#concepts_synopsis]
+== Synopsis
+
+Every name is in the namespace `vstd`, and all of them are available in pass:[C++20], pass:[C++23] and pass:[C++26].
+The descriptions say what the compiler checks.
+The standard also gives most of these concepts semantic requirements, such as that `==` is an equivalence; no concept can check those (see xref:#concepts_tools[For Verification Tools]).
+
+[#concepts_language]
+=== Language-Related Concepts
+
+[cols="2,3", options="header"]
+|===
+| Name | Satisfied if
+
+| `same_as<T, U>`
+| `T` and `U` are the same type
+
+| `derived_from<Derived, Base>`
+| `Base` is a public and unambiguous base class of `Derived`, or the same class, ignoring cv-qualifiers
+
+| `convertible_to<From, To>`
+| `From` converts to `To`, both implicitly and with `static_cast`
+
+| `common_reference_with<T, U>`
+| `T` and `U` have a common reference type, the same in both orders, and both convert to it
+
+| `common_with<T, U>`
+| `T` and `U` have a common type, the same in both orders, both convert to it, and the corresponding common references exist
+
+| `integral<T>`
+| `T` is an integral type, including `bool`, the character types and `__int128`
+
+| `signed_integral<T>`, `unsigned_integral<T>`
+| `T` is an integral type that is signed; an integral type that is not (so `bool` is an `unsigned_integral`)
+
+| `floating_point<T>`
+| `T` is a floating-point type
+
+| `assignable_from<LHS, RHS>`
+| `LHS` is an lvalue reference, an `RHS` can be assigned to it with a result of type `LHS`, and the two have a common reference
+
+| `swappable<T>`
+| `ranges::swap` accepts two lvalues of type `T`
+
+| `swappable_with<T, U>`
+| `ranges::swap` accepts a `T` and a `U` in every combination, and the two have a common reference
+
+| `destructible<T>`
+| `T` can be destroyed, without throwing
+
+| `+constructible_from<T, Args...>+`
+| `T` is `destructible` and can be constructed from `+Args...+`
+
+| `default_initializable<T>`
+| `T t;`, `T t{};` and `T()` are well-formed (so `const int` is not `default_initializable`)
+
+| `move_constructible<T>`, `copy_constructible<T>`
+| `T` can be constructed and converted from an rvalue `T`; also from a `T&`, a `const T&` and a `const T`
+
+|===
+
+[#concepts_comparison]
+=== Comparison Concepts
+
+[cols="2,3", options="header"]
+|===
+| Name | Satisfied if
+
+| `equality_comparable<T>`
+| `==` and `!=` of two `const T` lvalues give a result usable as a `bool`
+
+| `equality_comparable_with<T, U>`
+| The same for `T`, for `U`, for their common reference, and for a `T` with a `U` in both orders
+
+| `totally_ordered<T>`
+| `equality_comparable<T>`, and the same for `<`, `>`, `\<=` and `>=`
+
+| `totally_ordered_with<T, U>`
+| `equality_comparable_with<T, U>`, and the same for `<`, `>`, `\<=` and `>=`
+
+|===
+
+[#concepts_object]
+=== Object Concepts
+
+[cols="2,3", options="header"]
+|===
+| Name | Satisfied if
+
+| `movable<T>`
+| `T` is an object type that can be move-constructed, move-assigned and swapped
+
+| `copyable<T>`
+| `T` is `movable`, and can be copy-constructed and copy-assigned
+
+| `semiregular<T>`
+| `T` is `copyable` and `default_initializable`
+
+| `regular<T>`
+| `T` is `semiregular` and `equality_comparable`
+
+|===
+
+[#concepts_callable]
+=== Callable Concepts
+
+[cols="2,3", options="header"]
+|===
+| Name | Satisfied if
+
+| `+invocable<F, Args...>+`, `+regular_invocable<F, Args...>+`
+| `F` can be invoked with `+Args...+` (INVOKE of [func.require])
+
+| `+predicate<F, Args...>+`
+| The same, with a result usable as a `bool`
+
+| `relation<R, T, U>`, `equivalence_relation<R, T, U>`, `strict_weak_order<R, T, U>`
+| `R` is a `predicate` of two arguments, for each combination of `T` and `U`
+
+|===
+
+[#concepts_function_object]
+=== Function Object
+
+[cols="2,3", options="header"]
+|===
+| Name | Description
+
+| `ranges::swap(a, b)`
+| Exchanges the values of `a` and `b` (see xref:#concepts_swap[ranges::swap])
+
+|===
+
+[#concepts_swap]
+== ranges::swap
+
+`vstd::ranges::swap` is a customization point object: a `constexpr` object whose function call operators are constrained.
+Unlike a call of `std::swap`, a call of it finds a class's own `swap`.
+It returns `void`, and a call does the first of these that applies:
+
+. If an operand has class, union or enumeration type and an unqualified `swap(a, b)` is valid, it calls that function.
+Argument-dependent lookup finds it; an unconstrained `template <typename T> void swap(T&, T&)`, `std::swap` included, is not selected.
+. If the operands are lvalue arrays of the same extent whose elements `ranges::swap` accepts, it swaps them element by element.
+The elements may be arrays themselves.
+. If the operands are lvalues of the same type `T`, with `move_constructible<T>` and `assignable_from<T&, T>`, it exchanges them through a temporary.
+
+Any other call is an unsatisfied constraint, not an error inside `ranges::swap`, so `swappable` can test for it.
+That rejects, for example, two `const int`, two rvalues of type `int`, an `int` with a `long`, and arrays of different extents.
+
+[cols="2,3", options="header"]
+|===
+| Case | `noexcept` if
+
+| A `swap` found by argument-dependent lookup
+| That call is `noexcept`
+
+| Arrays
+| `ranges::swap` of two elements is `noexcept`
+
+| Through a temporary
+| `is_nothrow_move_constructible_v<T> && is_nothrow_move_assignable_v<T>`
+
+|===
+
+[source,c++]
+----
+include::example$concepts_swap.cpp[tag=swap]
+----
+
+[#concepts_definitions]
+== How Each Concept Is Defined
+
+A concept is a formula over three kinds of condition:
+
+* B: a trait that is a compiler builtin, or a formula over one;
+* L: a trait written in the language, an ordinary template;
+* R: a requires-expression, which asks whether an expression is valid.
+
+The column "Rests on" includes what a concept uses through other concepts, for its answer to be decided.
+The type traits page says xref:type_traits.adoc#type_traits_definitions[how each trait is defined].
+Two of the L traits use a builtin in some of their cases: `is_invocable` and `invoke_result` use `+__is_base_of+` for a pointer to member, and `common_reference` uses `+__is_convertible+` when both arguments are references.
+
+`declval` stands for ``vstd``'s internal equivalent of `std::declval`, and the names in italics are internal helpers, explained below the table.
+
+[cols="2,4,3", options="header"]
+|===
+| Concept | Definition | Rests on
+
+| `same_as<T, U>`
+| `is_same_v<T, U> && is_same_v<U, T>`, each through a helper concept, so that `same_as<T, U>` and `same_as<U, T>` subsume each other
+| L: `is_same`
+
+| `derived_from<Derived, Base>`
+| `+is_base_of_v<Base, Derived> && is_convertible_v<const volatile Derived*, const volatile Base*>+`
+| B: `is_base_of`, `is_convertible`
+
+| `convertible_to<From, To>`
+| `is_convertible_v<From, To>`, and `static_cast<To>(declval<From>())` is valid
+| B: `is_convertible` +
+R: `static_cast`
+
+| `common_reference_with<T, U>`
+| With `C` = `common_reference_t<T, U>`: `same_as<C, common_reference_t<U, T>> && convertible_to<T, C> && convertible_to<U, C>`
+| L: `common_reference`, `is_same` +
+B, R: `convertible_to`
+
+| `common_with<T, U>`
+| With `C` = `common_type_t<T, U>`: `same_as<C, common_type_t<U, T>>`; `static_cast<C>` of a `T` and of a `U` is valid; `common_reference_with` of `const T&` and `const U&`; and `common_reference_with` of `C&` and the common reference of `const T&` and `const U&`
+| L: `common_type`, `common_reference`, `is_same` +
+R: `static_cast` +
+B, R: `convertible_to`
+
+| `integral<T>`
+| `is_integral_v<T>`
+| L: `is_integral`
+
+| `signed_integral<T>`
+| `integral<T> && is_signed_v<T>`
+| L: `is_integral`, `is_signed`
+
+| `unsigned_integral<T>`
+| `integral<T> && !signed_integral<T>`
+| L: `is_integral`, `is_signed`
+
+| `floating_point<T>`
+| `is_floating_point_v<T>`
+| L: `is_floating_point`
+
+| `assignable_from<LHS, RHS>`
+| `is_lvalue_reference_v<LHS>`; `common_reference_with` of the two as lvalues of const type; and `lhs = static_cast<RHS&&>(rhs)` is valid with a result that is `same_as<LHS>`
+| L: `is_lvalue_reference`, `is_same` +
+R: `=` +
+B, L, R: `common_reference_with`
+
+| `swappable<T>`
+| `ranges::swap(a, b)` is valid for `T& a` and `T& b`
+| R: `ranges::swap` +
+B, L, R: what `ranges::swap` uses (below the table)
+
+| `swappable_with<T, U>`
+| `common_reference_with<T, U>`, and `ranges::swap` is valid for `(t, t)`, `(u, u)`, `(t, u)` and `(u, t)`
+| As `swappable` +
+B, L, R: `common_reference_with`
+
+| `destructible<T>`
+| `is_nothrow_destructible_v<T>`
+| B: `is_nothrow_destructible`
+
+| `+constructible_from<T, Args...>+`
+| `+destructible<T> && is_constructible_v<T, Args...>+`
+| B: `is_nothrow_destructible`, `is_constructible`
+
+| `default_initializable<T>`
+| `constructible_from<T>`, and `T {}` and `::new T` are valid
+| B: `constructible_from` +
+R: `T {}`, `::new T`
+
+| `move_constructible<T>`
+| `constructible_from<T, T> && convertible_to<T, T>`
+| B: `constructible_from` +
+B, R: `convertible_to`
+
+| `copy_constructible<T>`
+| `move_constructible<T>`, and `constructible_from<T, X> && convertible_to<X, T>` for `X` = `T&`, `const T&`, `const T`
+| As `move_constructible`
+
+| `equality_comparable<T>`
+| _weakly-equality-comparable-with_``<T, T>``
+| R: `==`, `!=`, `!` +
+B, R: `convertible_to`
+
+| `equality_comparable_with<T, U>`
+| `equality_comparable<T> && equality_comparable<U>`; _comparison-common-type-with_``<T, U>``; `equality_comparable` of the common reference of `T` and `U` as lvalues of const type; and _weakly-equality-comparable-with_``<T, U>``
+| As `equality_comparable` +
+L: `common_reference`, `is_same`
+
+| `totally_ordered<T>`
+| `equality_comparable<T>`, and _partially-ordered-with_``<T, T>``
+| As `equality_comparable` +
+R: `<`, `>`, `\<=`, `>=`
+
+| `totally_ordered_with<T, U>`
+| `totally_ordered<T> && totally_ordered<U> && equality_comparable_with<T, U>`; `totally_ordered` of the common reference of `T` and `U` as lvalues of const type; and _partially-ordered-with_``<T, U>``
+| As `equality_comparable_with` +
+R: `<`, `>`, `\<=`, `>=`
+
+| `movable<T>`
+| `is_object_v<T> && move_constructible<T> && assignable_from<T&, T> && swappable<T>`
+| L: `is_object` +
+B, L, R: the concepts named
+
+| `copyable<T>`
+| `copy_constructible<T> && movable<T>`, and `assignable_from<T&, X>` for `X` = `T&`, `const T&`, `const T`
+| B, L, R: the concepts named
+
+| `semiregular<T>`
+| `copyable<T> && default_initializable<T>`
+| B, L, R: the concepts named
+
+| `regular<T>`
+| `semiregular<T> && equality_comparable<T>`
+| B, L, R: the concepts named
+
+| `+invocable<F, Args...>+`
+| `+is_invocable_v<F, Args...>+`
+| L: `is_invocable`
+
+| `+regular_invocable<F, Args...>+`
+| `+invocable<F, Args...>+`
+| L: `is_invocable`
+
+| `+predicate<F, Args...>+`
+| `+regular_invocable<F, Args...>+`, and `+invoke_result_t<F, Args...>+` is _boolean-testable_
+| L: `is_invocable`, `invoke_result` +
+R: `!` +
+B, R: `convertible_to`
+
+| `relation<R, T, U>`
+| `predicate<R, T, T> && predicate<R, U, U> && predicate<R, T, U> && predicate<R, U, T>`
+| As `predicate`
+
+| `equivalence_relation<R, T, U>`, `strict_weak_order<R, T, U>`
+| `relation<R, T, U>`
+| As `predicate`
+
+|===
+
+The helpers are the standard's exposition-only concepts, with the standard's definitions:
+
+* _boolean-testable_``<T>``: `convertible_to<T, bool>`, and `!t` is valid with a result that is `convertible_to<bool>`.
+* _weakly-equality-comparable-with_``<T, U>``: `t == u`, `t != u`, `u == t` and `u != t`, on lvalues of const type, are valid and _boolean-testable_.
+* _partially-ordered-with_``<T, U>``: the same for `<`, `>`, `\<=` and `>=`, in both orders.
+* _comparison-common-type-with_``<T, U>``: with `C` the common reference of `const T&` and `const U&` (`T` and `U` without reference and cv-qualifiers), `C` is the same in both orders, `const T&` or `T` is `convertible_to<const C&>`, and so is `const U&` or `U`.
+
+`ranges::swap` itself rests on `is_class`, `is_union` and `is_enum` (B), on whether the unqualified `swap` call is valid (a requires-expression, R), and on `move_constructible` and `assignable_from`.
+Its `noexcept` also uses `is_nothrow_move_constructible` and `is_nothrow_move_assignable`, which are formulas over builtins (B).
+
+[#concepts_contracts]
+== Contracts
+
+There are none yet.
+A concept is not a function, so it has nowhere to carry a contract.
+`ranges::swap` is the only function of the header, and its contract is not written yet.
+
+cerastes's front end parses the header: `scripts/check_contracts.sh` runs it over the tests and the examples.
+Nothing is verified: `cerastes verify` does not support templates, and rejects a program that includes `<vlibcpp/concepts.hpp>` (or `<vlibcpp.hpp>`).
+
+[#concepts_tools]
+== For Verification Tools
+
+What a tool that reads constrained templates needs to know about these concepts:
+
+* `vstd::integral` and `std::integral` are different entities, and neither subsumes the other.
+A tool that recognizes `std::integral` by its name must also recognize `vstd::integral`.
+Two overloads that differ only in which of the two constrains them are ambiguous.
+* `vstd::integral<T>` does not mean that `T` is `int` or another standard integer type: `bool`, `char`, `wchar_t`, `char8_t`, `char16_t`, `char32_t` and `__int128` satisfy it, as do cv-qualified integral types.
+* `signed_integral<T>` is `integral<T> && is_signed_v<T>`, and `unsigned_integral<T>` is `integral<T> && !signed_integral<T>`.
+Both imply `integral<T>`, but a tool finds that out only if it looks inside their definitions.
+* The arithmetic concepts and `same_as` need no builtin and no requires-expression.
+The table above says what the others need.
+* A concept checks syntax only.
+That a type satisfies `equality_comparable` does not say that its `==` is an equivalence, and `regular<T>` does not say that a copy equals its original.
+`regular_invocable` is satisfied exactly when `invocable` is, and `equivalence_relation` and `strict_weak_order` exactly when `relation` is.
+A proof cannot take the semantic requirements from the concept.
+* No concept definition contains a lambda.
+That is deliberate: it keeps the definitions easy for a front end to evaluate.
+
+[#concepts_front_end]
+=== Differences in cerastes's Front End
+
+cerastes's front end does not always give the answer of GCC 16 and Clang 21.
+These differences were measured in pass:[C++20] and pass:[C++26].
+They come from the front end, not from `vstd`.
+
+* It accepts `<` on two `std::nullptr_t`, which the language does not have.
+So `totally_ordered<std::nullptr_t>` and `totally_ordered_with<int*, std::nullptr_t>` are `true` there, and `false` in GCC and Clang.
+``std``'s concepts give the same answers there.
+* Its constructibility builtin does not count the parenthesized initialization of aggregates (P0960).
+So `constructible_from<A, int, double>` is `false` there for an aggregate `A` with an `int` and a `double` member, and `true` in GCC and Clang.
+``std``'s concept gives the same answer there.
+* In a template's requires-expression it refuses a `static_cast` of an array or a function to a reference to a pointer, although `is_convertible_v` of the same types is `true`.
+So `convertible_to<const int (&)[3], const int* const&>` is `false` there, in `std` too, and so are `equality_comparable_with<const char*, const char (&)[4]>` and `equality_comparable_with<void (*)(), void()>` in `vstd`.
+All three are `true` in GCC and Clang in pass:[C++20].
+
+[#concepts_differences]
+== Choices and Differences from <concepts>
+
+* The concepts are distinct from ``std``'s.
+No `vstd` concept subsumes a `std` one, or the reverse, so overloads constrained by the two do not order.
+* The comparison concepts of two types follow P2404 in every standard, although it is a change of pass:[C++23].
+It admits a move-only type, which converts to the common reference only as an rvalue.
+pass:[libstdc++] 16 does the same and pass:[libc++] 21 does not, so `equality_comparable_with<std::unique_ptr<int>, std::nullptr_t>` is `true` in `vstd` and in pass:[libstdc++], and `false` in pass:[libc++].
+This is vlibcpp's choice, not yet confirmed by the owner.
+* `vstd::common_type` and `vstd::common_reference` see only ``vstd``'s specializations (see xref:type_traits.adoc#type_traits_differences[the type traits page]).
+So `common_with`, `common_reference_with`, `assignable_from`, `swappable_with` and the comparison concepts of two types can differ from ``std``'s for types that specialize `std::common_type` or `std::basic_common_reference`:
+** two `std::chrono::duration` types of which neither converts to the other, such as periods of 1/2 and 1/3 of a second, are `std::common_with` and `std::totally_ordered_with` each other, but not in `vstd`;
+** `std::tuple<int>` and `std::tuple<long>` are `std::totally_ordered_with` each other in pass:[C++23] and later, but not in `vstd`.
+* `integral` and `floating_point` follow `vstd::is_integral` and `vstd::is_floating_point`: `__int128` is `integral`, and `+__float128+` is not `floating_point`, whatever the platform's library says.
+* `invocable` is `is_invocable_v`, not a requires-expression that calls `std::invoke`.
+The condition is the same, that INVOKE is well-formed.
+* The language decides whether two arrays can be compared.
+pass:[C++26] removes that comparison, and GCC 16 implements the removal while Clang 21 does not yet, so `equality_comparable<int[2]>` is `false` with GCC in pass:[C++26] mode and `true` otherwise.
+`std::equality_comparable` gives the same answers.
+* The header declares only what `<concepts>` declares.
+The concepts of other standard headers, such as `three_way_comparable` of `<compare>` and the iterator concepts of `<iterator>`, are not in it.
